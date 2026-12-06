@@ -19,7 +19,9 @@
       "category": "Dinner",
       "rating": 4.5,
       "ratingsCount": 12,
-      "dietaryTags": ["high-protein"],
+      "dietaryTags": [
+        "high-protein"
+      ],
       "image": "https://images.unsplash.com/photo-1622973536968-3ead9e780960?w=800&auto=format&fit=crop",
       "author": "ChefMario",
       "createdAt": "2025-05-20T09:00:00Z",
@@ -56,7 +58,10 @@
       "category": "Breakfast",
       "rating": 4.8,
       "ratingsCount": 19,
-      "dietaryTags": ["vegetarian", "low-calorie"],
+      "dietaryTags": [
+        "vegetarian",
+        "low-calorie"
+      ],
       "image": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=800&auto=format&fit=crop",
       "author": "HealthyHannah",
       "createdAt": "2025-05-28T07:30:00Z",
@@ -94,7 +99,10 @@
       "category": "Lunch",
       "rating": 4.7,
       "ratingsCount": 15,
-      "dietaryTags": ["high-protein", "gluten-free"],
+      "dietaryTags": [
+        "high-protein",
+        "gluten-free"
+      ],
       "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop",
       "author": "FitFoodie",
       "createdAt": "2025-05-25T11:20:00Z",
@@ -125,7 +133,9 @@
       "category": "Breakfast",
       "rating": 4.6,
       "ratingsCount": 10,
-      "dietaryTags": ["vegetarian"],
+      "dietaryTags": [
+        "vegetarian"
+      ],
       "image": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=800&auto=format&fit=crop",
       "author": "BakerBen",
       "createdAt": "2025-05-18T08:00:00Z",
@@ -156,7 +166,10 @@
       "category": "Lunch",
       "rating": 4.9,
       "ratingsCount": 24,
-      "dietaryTags": ["vegetarian", "low-calorie"],
+      "dietaryTags": [
+        "vegetarian",
+        "low-calorie"
+      ],
       "image": "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=800&auto=format&fit=crop",
       "author": "SaigonKitchen",
       "createdAt": "2025-06-01T12:00:00Z",
@@ -194,7 +207,10 @@
       "category": "Dinner",
       "rating": 4.9,
       "ratingsCount": 31,
-      "dietaryTags": ["high-protein", "gluten-free"],
+      "dietaryTags": [
+        "high-protein",
+        "gluten-free"
+      ],
       "image": "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800&auto=format&fit=crop",
       "author": "ChefMario",
       "createdAt": "2025-06-02T18:10:00Z",
@@ -231,7 +247,11 @@
       "category": "Dessert",
       "rating": 4.4,
       "ratingsCount": 9,
-      "dietaryTags": ["vegetarian", "gluten-free", "low-calorie"],
+      "dietaryTags": [
+        "vegetarian",
+        "gluten-free",
+        "low-calorie"
+      ],
       "image": "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=800&auto=format&fit=crop",
       "author": "HealthyHannah",
       "createdAt": "2025-05-15T15:00:00Z",
@@ -261,7 +281,9 @@
       "category": "Dessert",
       "rating": 4.8,
       "ratingsCount": 27,
-      "dietaryTags": ["vegetarian"],
+      "dietaryTags": [
+        "vegetarian"
+      ],
       "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=800&auto=format&fit=crop",
       "author": "BakerBen",
       "createdAt": "2025-05-30T16:40:00Z",
@@ -299,7 +321,10 @@
       "category": "Dinner",
       "rating": 4.6,
       "ratingsCount": 14,
-      "dietaryTags": ["vegetarian", "gluten-free"],
+      "dietaryTags": [
+        "vegetarian",
+        "gluten-free"
+      ],
       "image": "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=800&auto=format&fit=crop",
       "author": "SaigonKitchen",
       "createdAt": "2025-05-22T17:45:00Z",
@@ -331,7 +356,11 @@
       "category": "Lunch",
       "rating": 4.3,
       "ratingsCount": 8,
-      "dietaryTags": ["vegetarian", "gluten-free", "low-calorie"],
+      "dietaryTags": [
+        "vegetarian",
+        "gluten-free",
+        "low-calorie"
+      ],
       "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&auto=format&fit=crop",
       "author": "FitFoodie",
       "createdAt": "2025-05-12T12:15:00Z",
@@ -344,5 +373,105 @@
       "comments": []
     }
   ],
-  "users": []
+  "users": [
+    {
+      "id": 1796568919177,
+      "username": "Peter",
+      "email": "khoi271003@gmail.com",
+      "password": "ádfghjkl",
+      "avatarUrl": "",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T14:55:19.177Z"
+    },
+    {
+      "id": 1796569051980,
+      "username": "Peter",
+      "email": "ngj300172@gmail.com",
+      "password": "ádfghjkl",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T14:57:31.980Z"
+    },
+    {
+      "id": 1796569850963,
+      "username": "ChefA",
+      "email": "a@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:10:50.963Z"
+    },
+    {
+      "id": 1796569924280,
+      "username": "chefa",
+      "email": "b@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:12:04.280Z"
+    },
+    {
+      "id": 1796569978895,
+      "username": "ChefA",
+      "email": "a@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:12:58.895Z"
+    },
+    {
+      "id": 1796570026789,
+      "username": "ChefA",
+      "email": "b@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:13:46.789Z"
+    },
+    {
+      "id": 1796570162718,
+      "username": "ChefA",
+      "email": "a@test.com",
+      "password": "12345678",
+      "avatarUrl": "",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:16:02.718Z"
+    },
+    {
+      "id": 1796570206540,
+      "username": "ChefA",
+      "email": "b@test.com",
+      "password": "12345678",
+      "avatarUrl": "",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:16:46.540Z"
+    },
+    {
+      "id": 1796570240357,
+      "username": "chefa",
+      "email": "c@test.com",
+      "password": "12345678",
+      "avatarUrl": "",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:17:20.357Z"
+    },
+    {
+      "id": 1796570418454,
+      "username": "ChefA",
+      "email": "a@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:20:18.454Z"
+    },
+    {
+      "id": 1796570604934,
+      "username": "ChefB",
+      "email": "b@test.com",
+      "password": "12345678",
+      "avatarUrl": "https://unsplash.com/photos/a-man-in-a-white-shirt-is-posing-for-a-picture-mRVP1c59wko",
+      "dietaryPreferences": [],
+      "createdAt": "2026-12-06T15:23:24.934Z"
+    }
+  ]
 }

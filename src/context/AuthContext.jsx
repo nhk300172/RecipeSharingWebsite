@@ -26,13 +26,25 @@ export function AuthProvider({ children }) {
 
   const register = ({ username, email, password, avatarUrl = "" }) => {
     const users = getUsersDb();
-    if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+    const normalizedEmail = email.trim().toLowerCase(); // <-- thêm chuẩn hóa
+    const normalizedUsername = username.trim().toLowerCase(); // <-- thêm chuẩn hóa
+
+    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
       return { ok: false, error: "This email is already registered." };
     }
+
+    // <-- thêm kiểm tra trùng username (không phân biệt hoa/thường)
+    if (users.some((u) => u.username.toLowerCase() === normalizedUsername)) {
+      return {
+        ok: false,
+        error: "This username is already taken. Please choose another.",
+      };
+    }
+
     const newUser = {
       id: Date.now(),
       username: username.trim(),
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
       password,
       avatarUrl: avatarUrl.trim(),
       dietaryPreferences: [],
@@ -62,14 +74,37 @@ export function AuthProvider({ children }) {
   const logout = () => setUser(null);
 
   const updateProfile = (updates) => {
-    if (!user) return;
-    const updatedUser = { ...user, ...updates };
-    const users = getUsersDb().map((u) =>
+    if (!user) return { ok: false, error: "Not logged in." };
+
+    const users = getUsersDb();
+
+    // <-- thêm kiểm tra tránh đổi username trùng với người dùng khác
+    if (updates.username) {
+      const nextUsername = updates.username.trim().toLowerCase();
+      const isTaken = users.some(
+        (u) =>
+          u.email !== user.email && u.username.toLowerCase() === nextUsername,
+      );
+      if (isTaken) {
+        return {
+          ok: false,
+          error: "This username is already taken. Please choose another.",
+        };
+      }
+    }
+
+    const updatedUser = {
+      ...user,
+      ...updates,
+      username: updates.username ? updates.username.trim() : user.username,
+    };
+    const nextUsers = users.map((u) =>
       u.email === user.email ? updatedUser : u,
     );
-    localStorage.setItem(USERS_DB_KEY, JSON.stringify(users));
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(nextUsers));
     setUser(updatedUser);
     recipeApi.syncUserProfile(updatedUser);
+    return { ok: true, user: updatedUser };
   };
 
   return (
