@@ -1,0 +1,348 @@
+{
+  "recipes": [
+    {
+      "id": 1,
+      "title": "Spaghetti Bolognese",
+      "description": "Classic Italian pasta dish with rich slow-simmered meat and tomato sauce.",
+      "ingredients": [
+        "spaghetti",
+        "ground beef",
+        "tomato sauce",
+        "garlic",
+        "onion",
+        "olive oil",
+        "parmesan"
+      ],
+      "instructions": "Boil spaghetti until al dente. Saute onion and garlic, brown ground beef, stir in tomato sauce and simmer for 25 minutes. Combine pasta with sauce and top with parmesan.",
+      "cookingTime": 45,
+      "servings": 4,
+      "category": "Dinner",
+      "rating": 4.5,
+      "ratingsCount": 12,
+      "dietaryTags": ["high-protein"],
+      "image": "https://images.unsplash.com/photo-1622973536968-3ead9e780960?w=800&auto=format&fit=crop",
+      "author": "ChefMario",
+      "createdAt": "2025-05-20T09:00:00Z",
+      "nutritionalInfo": {
+        "calories": 600,
+        "protein": 25,
+        "fat": 15,
+        "carbs": 80
+      },
+      "comments": [
+        {
+          "id": 101,
+          "username": "User1",
+          "text": "Delicious! Added a pinch of chili flakes.",
+          "timestamp": "2025-06-01T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Avocado Poached Egg Toast",
+      "description": "Creamy smashed avocado on sourdough topped with a soft poached egg.",
+      "ingredients": [
+        "sourdough bread",
+        "ripe avocado",
+        "eggs",
+        "lemon juice",
+        "chili flakes",
+        "sea salt"
+      ],
+      "instructions": "Toast sourdough slices. Mash avocado with lemon juice and salt. Poach eggs in simmering water for 3 minutes. Spread avocado on toast, top with egg and chili flakes.",
+      "cookingTime": 15,
+      "servings": 2,
+      "category": "Breakfast",
+      "rating": 4.8,
+      "ratingsCount": 19,
+      "dietaryTags": ["vegetarian", "low-calorie"],
+      "image": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=800&auto=format&fit=crop",
+      "author": "HealthyHannah",
+      "createdAt": "2025-05-28T07:30:00Z",
+      "nutritionalInfo": {
+        "calories": 320,
+        "protein": 14,
+        "fat": 18,
+        "carbs": 26
+      },
+      "comments": [
+        {
+          "id": 102,
+          "username": "MorningChef",
+          "text": "Super quick weekday breakfast!",
+          "timestamp": "2025-06-02T08:15:00Z"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Grilled Chicken Quinoa Bowl",
+      "description": "High-protein Mediterranean bowl with herb grilled chicken, fluffy quinoa, and crisp veggies.",
+      "ingredients": [
+        "chicken breast",
+        "quinoa",
+        "cucumber",
+        "cherry tomatoes",
+        "feta cheese",
+        "olive oil",
+        "oregano"
+      ],
+      "instructions": "Cook quinoa in salted water for 15 minutes. Season and grill chicken breast until cooked through, then slice. Assemble bowls with quinoa, chopped vegetables, chicken, and crumbled feta.",
+      "cookingTime": 25,
+      "servings": 2,
+      "category": "Lunch",
+      "rating": 4.7,
+      "ratingsCount": 15,
+      "dietaryTags": ["high-protein", "gluten-free"],
+      "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop",
+      "author": "FitFoodie",
+      "createdAt": "2025-05-25T11:20:00Z",
+      "nutritionalInfo": {
+        "calories": 480,
+        "protein": 42,
+        "fat": 14,
+        "carbs": 44
+      },
+      "comments": []
+    },
+    {
+      "id": 4,
+      "title": "Blueberry Greek Yogurt Pancakes",
+      "description": "Fluffy protein-packed pancakes bursting with fresh blueberries.",
+      "ingredients": [
+        "flour",
+        "greek yogurt",
+        "milk",
+        "egg",
+        "blueberries",
+        "baking powder",
+        "honey"
+      ],
+      "instructions": "Whisk yogurt, milk, egg, and honey. Fold in flour and baking powder, then gently stir in blueberries. Cook on a lightly greased skillet for 2-3 minutes per side.",
+      "cookingTime": 20,
+      "servings": 3,
+      "category": "Breakfast",
+      "rating": 4.6,
+      "ratingsCount": 10,
+      "dietaryTags": ["vegetarian"],
+      "image": "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=800&auto=format&fit=crop",
+      "author": "BakerBen",
+      "createdAt": "2025-05-18T08:00:00Z",
+      "nutritionalInfo": {
+        "calories": 350,
+        "protein": 16,
+        "fat": 8,
+        "carbs": 54
+      },
+      "comments": []
+    },
+    {
+      "id": 5,
+      "title": "Vietnamese Lemongrass Tofu Stir-Fry",
+      "description": "Crispy golden tofu tossed with fragrant lemongrass, chili, and crisp bell peppers.",
+      "ingredients": [
+        "firm tofu",
+        "lemongrass",
+        "garlic",
+        "bell pepper",
+        "soy sauce",
+        "chili",
+        "scallions"
+      ],
+      "instructions": "Press and cube tofu, pan-fry until golden. Stir-fry minced lemongrass, garlic, and chili until fragrant. Add bell peppers, tofu, and soy sauce; toss on high heat for 3 minutes.",
+      "cookingTime": 25,
+      "servings": 3,
+      "category": "Lunch",
+      "rating": 4.9,
+      "ratingsCount": 24,
+      "dietaryTags": ["vegetarian", "low-calorie"],
+      "image": "https://images.unsplash.com/photo-1546069901-d5bfd2cbfb1f?w=800&auto=format&fit=crop",
+      "author": "SaigonKitchen",
+      "createdAt": "2025-06-01T12:00:00Z",
+      "nutritionalInfo": {
+        "calories": 290,
+        "protein": 18,
+        "fat": 14,
+        "carbs": 22
+      },
+      "comments": [
+        {
+          "id": 103,
+          "username": "VeggieLover",
+          "text": "Best weeknight tofu recipe I have tried.",
+          "timestamp": "2025-06-03T13:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Pan-Seared Garlic Butter Salmon",
+      "description": "Crispy-skinned salmon fillets basted in lemon garlic butter with roasted asparagus.",
+      "ingredients": [
+        "salmon fillets",
+        "asparagus",
+        "butter",
+        "garlic",
+        "lemon",
+        "parsley",
+        "black pepper"
+      ],
+      "instructions": "Pat salmon dry and season well. Sear skin-side down for 4 minutes, flip, add butter, crushed garlic, and lemon juice, basting for 3 minutes. Serve with sauteed asparagus.",
+      "cookingTime": 20,
+      "servings": 2,
+      "category": "Dinner",
+      "rating": 4.9,
+      "ratingsCount": 31,
+      "dietaryTags": ["high-protein", "gluten-free"],
+      "image": "https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=800&auto=format&fit=crop",
+      "author": "ChefMario",
+      "createdAt": "2025-06-02T18:10:00Z",
+      "nutritionalInfo": {
+        "calories": 520,
+        "protein": 40,
+        "fat": 34,
+        "carbs": 10
+      },
+      "comments": [
+        {
+          "id": 104,
+          "username": "SeafoodFan",
+          "text": "Crispy skin every single time!",
+          "timestamp": "2025-06-04T19:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Dark Chocolate Chia Pudding",
+      "description": "Velvety no-bake chocolate dessert sweetened naturally with maple syrup.",
+      "ingredients": [
+        "chia seeds",
+        "almond milk",
+        "cocoa powder",
+        "maple syrup",
+        "vanilla extract",
+        "raspberries"
+      ],
+      "instructions": "Whisk almond milk, cocoa powder, maple syrup, and vanilla until smooth. Stir in chia seeds, chill for at least 4 hours, stir once halfway, and top with fresh raspberries.",
+      "cookingTime": 10,
+      "servings": 2,
+      "category": "Dessert",
+      "rating": 4.4,
+      "ratingsCount": 9,
+      "dietaryTags": ["vegetarian", "gluten-free", "low-calorie"],
+      "image": "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=800&auto=format&fit=crop",
+      "author": "HealthyHannah",
+      "createdAt": "2025-05-15T15:00:00Z",
+      "nutritionalInfo": {
+        "calories": 240,
+        "protein": 8,
+        "fat": 12,
+        "carbs": 28
+      },
+      "comments": []
+    },
+    {
+      "id": 8,
+      "title": "Classic Tiramisu Cups",
+      "description": "Individual Italian coffee-soaked ladyfingers layered with mascarpone cream.",
+      "ingredients": [
+        "ladyfingers",
+        "espresso",
+        "mascarpone",
+        "heavy cream",
+        "sugar",
+        "cocoa powder"
+      ],
+      "instructions": "Whip mascarpone, heavy cream, and sugar until soft peaks form. Dip ladyfingers briefly in cooled espresso, layer with cream in glasses, chill 3 hours, and dust with cocoa.",
+      "cookingTime": 30,
+      "servings": 4,
+      "category": "Dessert",
+      "rating": 4.8,
+      "ratingsCount": 27,
+      "dietaryTags": ["vegetarian"],
+      "image": "https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=800&auto=format&fit=crop",
+      "author": "BakerBen",
+      "createdAt": "2025-05-30T16:40:00Z",
+      "nutritionalInfo": {
+        "calories": 410,
+        "protein": 7,
+        "fat": 26,
+        "carbs": 38
+      },
+      "comments": [
+        {
+          "id": 105,
+          "username": "SweetTooth",
+          "text": "Tastes just like a cafe in Rome.",
+          "timestamp": "2025-06-03T20:20:00Z"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Thai Green Curry with Vegetables",
+      "description": "Aromatic coconut green curry loaded with zucchini, bamboo shoots, and Thai basil.",
+      "ingredients": [
+        "green curry paste",
+        "coconut milk",
+        "zucchini",
+        "bamboo shoots",
+        "thai basil",
+        "tofu",
+        "jasmine rice"
+      ],
+      "instructions": "Simmer green curry paste in a splash of coconut milk until fragrant. Pour in remaining coconut milk, add vegetables and tofu, simmer 15 minutes, finish with Thai basil and serve with rice.",
+      "cookingTime": 35,
+      "servings": 4,
+      "category": "Dinner",
+      "rating": 4.6,
+      "ratingsCount": 14,
+      "dietaryTags": ["vegetarian", "gluten-free"],
+      "image": "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=800&auto=format&fit=crop",
+      "author": "SaigonKitchen",
+      "createdAt": "2025-05-22T17:45:00Z",
+      "nutritionalInfo": {
+        "calories": 460,
+        "protein": 15,
+        "fat": 24,
+        "carbs": 48
+      },
+      "comments": []
+    },
+    {
+      "id": 10,
+      "title": "Mediterranean Chickpea Salad",
+      "description": "Refreshing no-cook salad with chickpeas, red onion, olives, and lemon herb dressing.",
+      "ingredients": [
+        "chickpeas",
+        "cucumber",
+        "tomatoes",
+        "red onion",
+        "kalamata olives",
+        "parsley",
+        "olive oil",
+        "lemon"
+      ],
+      "instructions": "Rinse and drain chickpeas. Dice cucumber, tomatoes, and red onion. Toss everything with olives, chopped parsley, olive oil, lemon juice, salt, and pepper.",
+      "cookingTime": 10,
+      "servings": 3,
+      "category": "Lunch",
+      "rating": 4.3,
+      "ratingsCount": 8,
+      "dietaryTags": ["vegetarian", "gluten-free", "low-calorie"],
+      "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&auto=format&fit=crop",
+      "author": "FitFoodie",
+      "createdAt": "2025-05-12T12:15:00Z",
+      "nutritionalInfo": {
+        "calories": 280,
+        "protein": 11,
+        "fat": 12,
+        "carbs": 34
+      },
+      "comments": []
+    }
+  ],
+  "users": []
+}
