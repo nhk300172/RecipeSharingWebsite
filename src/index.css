@@ -1,16 +1,19 @@
+/* Nạp 3 tầng CSS cốt lõi của Tailwind: reset cơ bản, component và các class tiện ích */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Các biến màu CSS (Custom Properties) dùng cho chế độ Sáng (Light Mode - mặc định) */
 :root {
-  --bg-primary: #f8fafc;
-  --bg-surface: #ffffff;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --border-color: #e2e8f0;
-  --accent-color: #ea580c;
+  --bg-primary: #f8fafc; /* Màu nền chính toàn trang */
+  --bg-surface: #ffffff; /* Màu nền cho các thẻ card, thanh navbar, modal */
+  --text-primary: #0f172a; /* Màu chữ chính */
+  --text-secondary: #475569; /* Màu chữ phụ, mô tả mờ hơn */
+  --border-color: #e2e8f0; /* Màu đường viền nhẹ */
+  --accent-color: #ea580c; /* Màu nhấn thương hiệu (cam) */
 }
 
+/* Ghi đè lại các biến màu khi thẻ <html> có class ".dark" (Dark Mode) */
 .dark {
   --bg-primary: #0f172a;
   --bg-surface: #1e293b;
@@ -20,8 +23,10 @@
   --accent-color: #fb923c;
 }
 
+/* Đặt CSS nền tảng vào @layer base để không ghi đè các class tiện ích của Tailwind */
 @layer base {
   html {
+    /* Tạo hiệu ứng cuộn trang mượt khi chuyển vùng */
     scroll-behavior: smooth;
   }
 
@@ -37,6 +42,7 @@
     background-color: var(--bg-primary);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    /* Tạo hiệu ứng chuyển màu mượt mà trong 0.25 giây khi bấm nút đổi Light/Dark Mode */
     transition:
       background-color 0.25s ease,
       color 0.25s ease;
