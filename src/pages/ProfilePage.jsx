@@ -13,6 +13,7 @@ import {
   FiMessageSquare,
   FiUser,
 } from "react-icons/fi";
+import { isRecipeOwner } from "../utils/authHelpers";
 import { useAuth } from "../context/AuthContext";
 import { useRecipes } from "../context/RecipeContext";
 import ProfileEditForm from "../components/profile/ProfileEditForm";
@@ -63,12 +64,8 @@ export default function ProfilePage() {
     );
   }
 
-  // Lọc danh sách công thức do người dùng hiện tại tạo (ưu tiên khớp theo email, dự phòng theo username)
-  const createdRecipes = recipes.filter(
-    (r) =>
-      (r.authorEmail && r.authorEmail === user.email) ||
-      (r.author && r.author.toLowerCase() === user.username.toLowerCase()),
-  );
+  // Lọc danh sách công thức thuộc quyền sở hữu của người dùng hiện tại
+  const createdRecipes = recipes.filter((r) => isRecipeOwner(r, user));
 
   // Lọc danh sách công thức người dùng đã bấm thả tim
   const favoritedRecipes = recipes.filter((r) => favorites.includes(r.id));

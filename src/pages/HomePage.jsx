@@ -1,12 +1,15 @@
 /**
  * Trang chủ ứng với route "/".
- * Hiển thị banner chào mừng người dùng đã đăng nhập, nút thêm công thức mới,
- * lưới danh sách công thức cùng các modal Tạo/Sửa (RecipeForm) và Xác nhận xóa (ConfirmDialog).
+ * - Khi chưa đăng nhập: người dùng xem toàn bộ công thức ở chế độ chỉ đọc (Read-only),
+ *   bấm "+ Add Recipe" sẽ được chuyển sang trang /login kèm thông báo nhắc.
+ * - Khi đã đăng nhập: được tạo món mới và chỉ sửa/xóa các công thức do chính mình đăng.
  */
 import { useState } from "react";
-import { FiPlus } from "react-icons/fi";
+import { useNavigate } from "react-router-dom";
+import { FiLock, FiPlus } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
 import { useRecipes } from "../context/RecipeContext";
+import { isRecipeOwner } from "../utils/authHelpers";
 import LoadingSpinner from "../components/layout/LoadingSpinner";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import RecipeForm from "../components/recipes/RecipeForm";
@@ -16,6 +19,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const { recipes, loading, addRecipe, editRecipe, deleteRecipe } =
     useRecipes();
+  const navigate = useNavigate();
 
   // Trạng thái đóng/mở modal RecipeForm
   const [formOpen, setFormOpen] = useState(false);
@@ -24,42 +28,60 @@ export default function HomePage() {
   // Lưu công thức đang chờ xác nhận xóa trong ConfirmDialog
   const [deletingRecipe, setDeletingRecipe] = useState(null);
 
-  // Mở modal ở chế độ Tạo công thức mới
+  // Mở modal Tạo công thức mới (yêu cầu đăng nhập trước)
   const openCreateForm = () => {
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: "/",
+          message: "Please log in to create and share your own recipe.",
+        },
+      });
+      return;
+    }
     setEditingRecipe(null);
     setFormOpen(true);
   };
 
-  // Mở modal ở chế độ Chỉnh sửa và truyền dữ liệu món cần sửa vào
+  // Mở modal Chỉnh sửa — chỉ cho phép nếu đúng là chủ sở hữu món ăn
   const openEditForm = (recipe) => {
+    if (!isRecipeOwner(recipe, user)) return;
     setEditingRecipe(recipe);
     setFormOpen(true);
   };
 
-  // Xử lý lưu dữ liệu từ RecipeForm (phân nhánh giữa cập nhật món cũ và thêm món mới)
+  // Mở hộp thoại Xóa — chỉ cho phép nếu đúng là chủ sở hữu món ăn
+  const openDeleteDialog = (recipe) => {
+    if (!isRecipeOwner(recipe, user)) return;
+    setDeletingRecipe(recipe);
+  };
+
+  // Xử lý lưu dữ liệu từ RecipeForm (chặn thao tác nếu phiên đăng nhập không hợp lệ)
   const handleFormSubmit = async (payload) => {
+    if (!user) return;
+
     if (editingRecipe) {
+      if (!isRecipeOwner(editingRecipe, user)) return;
       await editRecipe(editingRecipe.id, payload);
     } else {
-      // Gắn thêm thông tin tác giả (username và email) để thống kê chính xác ở ProfilePage
+      // Gắn chặt thông tin tác giả (username + email) làm căn cứ phân quyền sở hữu
       await addRecipe({
         ...payload,
-        author: user ? user.username : "Guest Chef",
-        authorEmail: user ? user.email : "",
+        author: user.username,
+        authorEmail: user.email,
       });
     }
     setFormOpen(false);
     setEditingRecipe(null);
   };
 
-  // Thực thi xóa công thức sau khi người dùng bấm xác nhận trong hộp thoại
+  // Thực thi xóa công thức sau khi xác nhận và kiểm tra lại quyền sở hữu
   const handleConfirmDelete = async () => {
-    if (!deletingRecipe) return;
+    if (!deletingRecipe || !isRecipeOwner(deletingRecipe, user)) return;
     await deleteRecipe(deletingRecipe.id);
     setDeletingRecipe(null);
   };
 
-  // Hiển thị vòng xoay chờ trong lúc đang tải danh sách công thức ban đầu
   if (loading) return <LoadingSpinner />;
 
   return (
@@ -75,7 +97,6 @@ export default function HomePage() {
                 className="h-14 w-14 rounded-full border-2 border-orange-500 object-cover"
               />
             ) : (
-              // Nếu không có ảnh đại diện -> hiện vòng tròn chứa chữ cái đầu của username
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-xl font-bold text-white">
                 {user.username.charAt(0).toUpperCase()}
               </div>
@@ -92,7 +113,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Thanh tiêu đề danh sách và nút mở modal thêm công thức */}
+      {/* Thanh tiêu đề danh sách và nút thêm công thức */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Discover Recipes</h1>
@@ -105,21 +126,22 @@ export default function HomePage() {
         <button
           type="button"
           onClick={openCreateForm}
+          title={user ? "Create a new recipe" : "Log in to create a recipe"}
           className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-orange-700"
         >
-          <FiPlus size={18} />
+          {user ? <FiPlus size={18} /> : <FiLock size={15} />}
           Add Recipe
         </button>
       </div>
 
-      {/* Lưới hiển thị các thẻ công thức */}
+      {/* Lưới hiển thị các thẻ công thức (RecipeItem tự ẩn nút Sửa/Xóa với món không phải của bạn) */}
       <RecipeList
         recipes={recipes}
         onEdit={openEditForm}
-        onDelete={setDeletingRecipe}
+        onDelete={openDeleteDialog}
       />
 
-      {/* Modal Tạo / Sửa công thức (gắn key để React reset state sạch mỗi lần đổi món sửa) */}
+      {/* Modal Tạo / Sửa công thức */}
       {formOpen && (
         <RecipeForm
           key={editingRecipe ? editingRecipe.id : "new-recipe"}

@@ -1,16 +1,23 @@
 /**
  * Biểu mẫu Đăng nhập (Mock Login Form).
- * Kiểm tra định dạng email và độ dài mật khẩu (>= 8 ký tự) trước khi đối chiếu
- * với tài khoản đã đăng ký trong AuthContext (localStorage).
+ * - Hiển thị thông báo ngữ cảnh nếu người dùng vừa bị chuyển hướng từ thao tác cần đăng nhập.
+ * - Hỗ trợ đăng nhập thủ công (có kiểm tra email & mật khẩu >= 8 ký tự)
+ *   hoặc đăng nhập nhanh 1-click bằng tài khoản Demo.
  */
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { FiZap } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
 import { validateLoginForm } from "../../utils/validators";
 
 export default function LoginForm() {
-  const { login } = useAuth();
+  const { login, loginAsDemo } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Lấy đường dẫn trang trước đó (để quay lại sau khi đăng nhập) và thông báo nhắc (nếu có)
+  const redirectTo = location.state?.from || "/";
+  const redirectMessage = location.state?.message || "";
 
   // Lưu giá trị người dùng đang nhập vào 2 ô Email và Password
   const [formData, setFormData] = useState({ email: "", password: "" });
@@ -27,30 +34,33 @@ export default function LoginForm() {
     setServerError("");
   };
 
-  // Xử lý sự kiện bấm nút Log In
+  // Xử lý sự kiện bấm nút Log In thủ công
   const handleSubmit = (e) => {
-    e.preventDefault(); // Chặn hành vi tải lại trang mặc định của form HTML
+    e.preventDefault();
 
-    // Bước 1: Kiểm tra hợp lệ từng trường dữ liệu
     const validationErrors = validateLoginForm(formData);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    // Bước 2: Gọi hàm login từ AuthContext kiểm tra tài khoản
     const result = login(formData);
     if (!result.ok) {
       setServerError(result.error);
       return;
     }
 
-    // Bước 3: Đăng nhập thành công thì chuyển hướng về trang chủ
-    navigate("/", { state: { welcome: true } });
+    // Quay lại đúng trang trước đó người dùng đang xem
+    navigate(redirectTo, { replace: true });
+  };
+
+  // Xử lý bấm nút đăng nhập nhanh 1-click bằng tài khoản DemoChef
+  const handleDemoLogin = () => {
+    loginAsDemo();
+    navigate(redirectTo, { replace: true });
   };
 
   return (
-    // Tắt validate mặc định của trình duyệt (noValidate) để hiển thị thông báo lỗi tùy chỉnh
     <form
       onSubmit={handleSubmit}
       noValidate
@@ -60,9 +70,16 @@ export default function LoginForm() {
       <div>
         <h1 className="text-2xl font-bold">Welcome Back</h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Sign in to manage your recipes, favorites, and meal plans.
+          Sign in to create recipes, save favorites, and build your meal plan.
         </p>
       </div>
+
+      {/* Khung thông báo lý do cần đăng nhập (khi khách bấm Add Recipe / Favorite) */}
+      {redirectMessage && (
+        <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-200">
+          {redirectMessage}
+        </div>
+      )}
 
       {/* Khung hiển thị lỗi chung nếu sai tài khoản/mật khẩu */}
       {serverError && (
@@ -112,7 +129,7 @@ export default function LoginForm() {
         )}
       </div>
 
-      {/* Nút gửi form đăng nhập */}
+      {/* Nút đăng nhập chính */}
       <button
         type="submit"
         className="mt-2 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-orange-700"
@@ -120,11 +137,31 @@ export default function LoginForm() {
         Log In
       </button>
 
-      {/* Đường dẫn chuyển sang trang Đăng ký nếu chưa có tài khoản */}
+      {/* Đường kẻ phân cách */}
+      <div className="relative my-1 flex items-center justify-center">
+        <span className="w-full border-t border-[var(--border-color)]" />
+        <span className="bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-secondary)]">
+          or
+        </span>
+        <span className="w-full border-t border-[var(--border-color)]" />
+      </div>
+
+      {/* Nút đăng nhập nhanh tài khoản Demo (1-click) */}
+      <button
+        type="button"
+        onClick={handleDemoLogin}
+        className="inline-flex items-center justify-center gap-2 rounded-lg border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-950/70"
+      >
+        <FiZap size={16} />
+        Try Demo Account (DemoChef)
+      </button>
+
+      {/* Đường dẫn chuyển sang trang Đăng ký (giữ lại state trang trước đó) */}
       <p className="text-center text-sm text-[var(--text-secondary)]">
         Don&apos;t have an account?{" "}
         <Link
           to="/register"
+          state={location.state}
           className="font-semibold text-orange-600 hover:underline"
         >
           Register here

@@ -1,10 +1,10 @@
 /**
  * Thẻ hiển thị tóm tắt một công thức nấu ăn (Recipe Card) trong danh sách lưới.
- * Gồm ảnh minh họa (tự hiện placeholder nếu thiếu/lỗi ảnh), nhãn danh mục,
- * nút tim yêu thích nhanh, thông số cơ bản (thời gian, khẩu phần, sao) và nút Sửa/Xóa.
+ * - Áp dụng phân quyền: chỉ hiện nút Sửa/Xóa với công thức do chính người dùng hiện tại tạo.
+ * - Khi khách chưa đăng nhập bấm nút tim sẽ tự chuyển sang trang /login kèm thông báo nhắc.
  */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiClock,
   FiEdit2,
@@ -13,7 +13,9 @@ import {
   FiTrash2,
   FiUsers,
 } from "react-icons/fi";
+import { useAuth } from "../../context/AuthContext";
 import { useRecipes } from "../../context/RecipeContext";
+import { isRecipeOwner } from "../../utils/authHelpers";
 
 // Bảng ánh xạ màu sắc riêng cho nhãn (badge) của từng danh mục món ăn
 const CATEGORY_COLORS = {
@@ -27,18 +29,37 @@ const CATEGORY_COLORS = {
 };
 
 export default function RecipeItem({ recipe, onEdit, onDelete }) {
+  const { user } = useAuth();
   const { favorites, toggleFavorite } = useRecipes();
-  // Theo dõi trường hợp đường dẫn ảnh bị hỏng để chuyển sang giao diện placeholder đẹp mắt
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Theo dõi trường hợp đường dẫn ảnh bị hỏng để chuyển sang giao diện placeholder
   const [imageBroken, setImageBroken] = useState(false);
 
-  // Kiểm tra công thức hiện tại có nằm trong danh sách yêu thích không
+  // Kiểm tra trạng thái yêu thích và quyền sở hữu bài đăng của người dùng hiện tại
   const isFavorite = favorites.includes(recipe.id);
+  const canModify = isRecipeOwner(recipe, user);
+
   const badgeStyle =
     CATEGORY_COLORS[recipe.category] ||
     "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200";
 
+  // Xử lý bấm nút trái tim: yêu cầu đăng nhập trước khi lưu món yêu thích
+  const handleFavoriteClick = () => {
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: location.pathname,
+          message: "Please log in to save recipes to your favorites.",
+        },
+      });
+      return;
+    }
+    toggleFavorite(recipe.id);
+  };
+
   return (
-    // Thẻ <article> ngữ nghĩa đại diện cho 1 mục nội dung độc lập
     <article className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md">
       {/* Khu vực ảnh bìa món ăn + nhãn danh mục + nút thả tim */}
       <div className="relative h-44 w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
@@ -51,7 +72,6 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
               className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
             />
           ) : (
-            // Khung thay thế (placeholder) hiển thị chữ cái đầu của món khi không có ảnh
             <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-orange-100 to-amber-50 text-orange-700 dark:from-slate-800 dark:to-slate-700 dark:text-orange-300">
               <span className="text-3xl font-bold">
                 {recipe.title.charAt(0).toUpperCase()}
@@ -63,17 +83,25 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           )}
         </Link>
 
-        {/* Nhãn danh mục góc trên bên trái */}
-        <span
-          className={`absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm ${badgeStyle}`}
-        >
-          {recipe.category}
-        </span>
+        {/* Nhãn danh mục và nhãn nhận diện bài đăng của chính bạn */}
+        <div className="absolute left-3 top-3 flex items-center gap-1.5">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm ${badgeStyle}`}
+          >
+            {recipe.category}
+          </span>
+          {canModify && (
+            <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+              Yours
+            </span>
+          )}
+        </div>
 
-        {/* Nút bấm thả tim / bỏ tim góc trên bên phải */}
+        {/* Nút bấm thả tim / bỏ tim (mời đăng nhập nếu là khách) */}
         <button
           type="button"
-          onClick={() => toggleFavorite(recipe.id)}
+          onClick={handleFavoriteClick}
+          title={user ? "Toggle favorite" : "Log in to favorite"}
           aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
           className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-sm transition-transform active:scale-90 dark:bg-slate-900/90 ${
             isFavorite ? "text-red-500" : "text-slate-500 hover:text-red-500"
@@ -83,7 +111,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
         </button>
       </div>
 
-      {/* Phần thân thẻ: Tiêu đề, mô tả ngắn và các chỉ số nhanh */}
+      {/* Phần thân thẻ: Tiêu đề, mô tả ngắn, tác giả và các chỉ số nhanh */}
       <div className="flex flex-1 flex-col p-4">
         <Link to={`/recipes/${recipe.id}`} className="group">
           <h3 className="line-clamp-1 text-lg font-bold transition-colors group-hover:text-orange-600">
@@ -108,7 +136,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           </span>
         </div>
 
-        {/* Hàng thao tác chân thẻ: xem chi tiết và nút Sửa / Xóa (nếu component cha truyền vào) */}
+        {/* Hàng thao tác chân thẻ: Link xem chi tiết + tên tác giả hoặc nút Sửa/Xóa nếu là chủ sở hữu */}
         <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3">
           <Link
             to={`/recipes/${recipe.id}`}
@@ -117,7 +145,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
             View Recipe
           </Link>
 
-          {(onEdit || onDelete) && (
+          {canModify && (onEdit || onDelete) ? (
             <div className="flex items-center gap-1.5">
               {onEdit && (
                 <button
@@ -140,6 +168,12 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
                 </button>
               )}
             </div>
+          ) : (
+            recipe.author && (
+              <span className="text-xs text-[var(--text-secondary)]">
+                by {recipe.author}
+              </span>
+            )
           )}
         </div>
       </div>

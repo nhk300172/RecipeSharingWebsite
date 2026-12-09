@@ -1,9 +1,11 @@
 /**
  * Context quản lý xác thực người dùng giả lập (Mock Authentication).
- * Hỗ trợ đăng ký, đăng nhập, đăng xuất, cập nhật hồ sơ cá nhân và duy trì phiên qua localStorage.
+ * Hỗ trợ đăng ký, đăng nhập, đăng nhập nhanh bằng tài khoản Demo, đăng xuất,
+ * cập nhật hồ sơ cá nhân và duy trì phiên đăng nhập qua localStorage.
  */
 import { createContext, useContext, useEffect, useState } from "react";
 import { recipeApi } from "../services/api";
+import { DEMO_ACCOUNT } from "../utils/authHelpers";
 
 const AuthContext = createContext();
 // Khóa lưu phiên người dùng đang đăng nhập hiện tại
@@ -53,7 +55,6 @@ export function AuthProvider({ children }) {
       };
     }
 
-    // Tạo đối tượng tài khoản mới kèm mảng sở thích ăn uống (dietaryPreferences) mặc định rỗng
     const newUser = {
       id: Date.now(),
       username: username.trim(),
@@ -64,7 +65,6 @@ export function AuthProvider({ children }) {
       createdAt: new Date().toISOString(),
     };
 
-    // Lưu vào danh sách tài khoản, đặt làm phiên đăng nhập hiện tại và đồng bộ Mock API
     const nextUsers = [...users, newUser];
     localStorage.setItem(USERS_DB_KEY, JSON.stringify(nextUsers));
     setUser(newUser);
@@ -87,6 +87,39 @@ export function AuthProvider({ children }) {
     }
     setUser(found);
     return { ok: true, user: found };
+  };
+
+  /**
+   * Đăng nhập nhanh 1-click bằng tài khoản Demo (phục vụ kiểm thử & thuyết trình).
+   * Nếu tài khoản Demo đã tồn tại trong localStorage thì dùng lại hồ sơ cũ;
+   * nếu chưa có thì tự động khởi tạo mới.
+   */
+  const loginAsDemo = () => {
+    const users = getUsersDb();
+    const existingDemo = users.find(
+      (u) => u.email.toLowerCase() === DEMO_ACCOUNT.email.toLowerCase(),
+    );
+
+    if (existingDemo) {
+      setUser(existingDemo);
+      return { ok: true, user: existingDemo };
+    }
+
+    const demoUser = {
+      id: Date.now(),
+      username: DEMO_ACCOUNT.username,
+      email: DEMO_ACCOUNT.email,
+      password: DEMO_ACCOUNT.password,
+      avatarUrl: DEMO_ACCOUNT.avatarUrl,
+      dietaryPreferences: ["high-protein"],
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextUsers = [...users, demoUser];
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(nextUsers));
+    setUser(demoUser);
+    recipeApi.syncUserProfile(demoUser);
+    return { ok: true, user: demoUser };
   };
 
   /**
@@ -123,7 +156,6 @@ export function AuthProvider({ children }) {
       username: updates.username ? updates.username.trim() : user.username,
     };
 
-    // Cập nhật đồng thời trong danh sách tài khoản, state hiện tại và Mock API
     const nextUsers = users.map((u) =>
       u.email === user.email ? updatedUser : u,
     );
@@ -135,7 +167,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, register, logout, updateProfile }}
+      value={{ user, login, loginAsDemo, register, logout, updateProfile }}
     >
       {children}
     </AuthContext.Provider>

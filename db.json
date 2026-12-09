@@ -498,6 +498,17 @@
       "avatarUrl": "https://unsplash.com/photos/a-man-in-a-white-shirt-is-posing-for-a-picture-mRVP1c59wko",
       "dietaryPreferences": [],
       "createdAt": "2026-12-06T15:23:24.934Z"
+    },
+    {
+      "id": 1796820441794,
+      "username": "DemoChef",
+      "email": "demo@recipeshare.com",
+      "password": "password123",
+      "avatarUrl": "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=200&auto=format&fit=crop",
+      "dietaryPreferences": [
+        "high-protein"
+      ],
+      "createdAt": "2026-12-09T12:47:21.794Z"
     }
   ]
 }

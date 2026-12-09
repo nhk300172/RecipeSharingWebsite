@@ -1,17 +1,18 @@
 /**
  * Trang Đăng nhập ứng với route "/login".
- * Nếu người dùng đã đăng nhập rồi thì tự động chuyển hướng về trang chủ ("/")
- * để tránh việc mở lại form đăng nhập thừa.
+ * Nếu người dùng đã đăng nhập rồi thì tự động chuyển về trang trước đó (hoặc "/").
  */
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import LoginForm from "../components/auth/LoginForm";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
   const { user } = useAuth();
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/";
 
-  // Chặn truy cập trang login khi đã có phiên đăng nhập hiện hành
-  if (user) return <Navigate to="/" replace />;
+  // Chuyển hướng ngay nếu đã có phiên đăng nhập hiện hành
+  if (user) return <Navigate to={redirectTo} replace />;
 
   return (
     <section className="py-8">

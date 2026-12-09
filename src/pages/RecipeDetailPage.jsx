@@ -1,10 +1,10 @@
 /**
  * Trang xem chi tiết một công thức ứng với route "/recipes/:id".
- * Lấy mã id từ URL để tìm món tương ứng, hiển thị đầy đủ ảnh, mô tả, nguyên liệu,
- * hướng dẫn nấu, tóm tắt dinh dưỡng và cho phép Yêu thích / Chỉnh sửa / Xóa ngay tại trang.
+ * - Mọi người đều có thể xem đầy đủ ảnh, nguyên liệu, hướng dẫn và dinh dưỡng.
+ * - Nút Yêu thích yêu cầu đăng nhập; nút Sửa và Xóa chỉ hiển thị cho đúng chủ sở hữu công thức.
  */
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   FiArrowLeft,
   FiClock,
@@ -15,15 +15,18 @@ import {
   FiUser,
   FiUsers,
 } from "react-icons/fi";
+import { useAuth } from "../context/AuthContext";
 import { useRecipes } from "../context/RecipeContext";
+import { isRecipeOwner } from "../utils/authHelpers";
 import LoadingSpinner from "../components/layout/LoadingSpinner";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import RecipeForm from "../components/recipes/RecipeForm";
 
 export default function RecipeDetailPage() {
-  // Đọc tham số :id trên thanh địa chỉ URL
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
   const {
     recipes,
     loading,
@@ -39,10 +42,10 @@ export default function RecipeDetailPage() {
 
   if (loading) return <LoadingSpinner message="Loading recipe details..." />;
 
-  // So sánh dạng chuỗi để khớp được cả id số (từ db.json) lẫn id chuỗi (từ URL)
+  // Tìm công thức khớp với :id trên URL
   const recipe = recipes.find((r) => String(r.id) === String(id));
 
-  // Xử lý an toàn nếu đường dẫn chứa id không tồn tại hoặc món đã bị xóa
+  // Xử lý an toàn nếu đường dẫn chứa id không tồn tại
   if (!recipe) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center">
@@ -61,15 +64,33 @@ export default function RecipeDetailPage() {
   }
 
   const isFavorite = favorites.includes(recipe.id);
+  // Kiểm tra người dùng đang đăng nhập có phải chủ sở hữu công thức này không
+  const canModify = isRecipeOwner(recipe, user);
 
-  // Lưu thay đổi sau khi chỉnh sửa công thức
+  // Yêu cầu đăng nhập nếu khách bấm nút Favorite, sau khi đăng nhập sẽ quay lại đúng trang chi tiết này
+  const handleFavoriteClick = () => {
+    if (!user) {
+      navigate("/login", {
+        state: {
+          from: location.pathname,
+          message: "Please log in to save recipes to your favorites.",
+        },
+      });
+      return;
+    }
+    toggleFavorite(recipe.id);
+  };
+
+  // Lưu thay đổi sau khi chủ sở hữu chỉnh sửa công thức
   const handleEditSubmit = async (payload) => {
+    if (!canModify) return;
     await editRecipe(recipe.id, payload);
     setEditOpen(false);
   };
 
-  // Xóa công thức hiện tại và quay ngược về trang chủ
+  // Xóa công thức hiện tại (chỉ chủ sở hữu) và quay về trang chủ
   const handleConfirmDelete = async () => {
+    if (!canModify) return;
     await deleteRecipe(recipe.id);
     setConfirmOpen(false);
     navigate("/");
@@ -87,7 +108,6 @@ export default function RecipeDetailPage() {
 
       {/* Khối nội dung chính của công thức */}
       <div className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm">
-        {/* Ảnh bìa lớn (chỉ hiển thị nếu công thức có URL ảnh) */}
         {recipe.image && (
           <div className="h-64 w-full overflow-hidden bg-slate-200 sm:h-80 dark:bg-slate-800">
             <img
@@ -99,13 +119,17 @@ export default function RecipeDetailPage() {
         )}
 
         <div className="p-6">
-          {/* Phần đầu: nhãn danh mục, thẻ chế độ ăn, tiêu đề và cụm nút thao tác */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-orange-100 px-3 py-0.5 text-xs font-semibold text-orange-800 dark:bg-orange-900/40 dark:text-orange-200">
                   {recipe.category}
                 </span>
+                {canModify && (
+                  <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                    Your Recipe
+                  </span>
+                )}
                 {recipe.dietaryTags?.map((tag) => (
                   <span
                     key={tag}
@@ -123,11 +147,11 @@ export default function RecipeDetailPage() {
               )}
             </div>
 
-            {/* Cụm 3 nút thao tác: Yêu thích, Sửa, Xóa */}
+            {/* Cụm nút thao tác: Favorite luôn hiện; Edit và Delete chỉ hiện với chủ sở hữu */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => toggleFavorite(recipe.id)}
+                onClick={handleFavoriteClick}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                   isFavorite
                     ? "border-red-300 bg-red-50 text-red-600 dark:border-red-900 dark:bg-red-950/40"
@@ -138,25 +162,29 @@ export default function RecipeDetailPage() {
                 {isFavorite ? "Favorited" : "Favorite"}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setEditOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-medium hover:border-orange-500 hover:text-orange-600"
-              >
-                <FiEdit2 size={15} /> Edit
-              </button>
+              {canModify && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setEditOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-medium hover:border-orange-500 hover:text-orange-600"
+                  >
+                    <FiEdit2 size={15} /> Edit
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => setConfirmOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
-              >
-                <FiTrash2 size={15} /> Delete
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                  >
+                    <FiTrash2 size={15} /> Delete
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Thanh thông số nhanh: thời gian, khẩu phần, điểm đánh giá, tác giả */}
+          {/* Thanh thông số nhanh */}
           <div className="mt-5 flex flex-wrap gap-5 border-y border-[var(--border-color)] py-3 text-sm text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <FiClock /> {recipe.cookingTime} minutes
@@ -174,7 +202,7 @@ export default function RecipeDetailPage() {
             )}
           </div>
 
-          {/* Chia 2 cột trên màn hình vừa trở lên: 1/3 cho Nguyên liệu, 2/3 cho Cách làm & Dinh dưỡng */}
+          {/* Cột Nguyên liệu và Cột Hướng dẫn + Dinh dưỡng */}
           <div className="mt-6 grid gap-8 md:grid-cols-3">
             <section className="md:col-span-1">
               <h2 className="text-lg font-bold">Ingredients</h2>
@@ -190,12 +218,10 @@ export default function RecipeDetailPage() {
 
             <section className="md:col-span-2">
               <h2 className="text-lg font-bold">Instructions</h2>
-              {/* whitespace-pre-line giữ nguyên các dấu xuống dòng khi người dùng viết nhiều bước */}
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
                 {recipe.instructions}
               </p>
 
-              {/* Tóm tắt dinh dưỡng cơ bản trên 1 khẩu phần (sẽ nâng cấp thành NutritionInfo ở Tuần 3) */}
               {recipe.nutritionalInfo && (
                 <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-4">
                   <h3 className="text-sm font-bold">Nutrition (per serving)</h3>
@@ -240,8 +266,8 @@ export default function RecipeDetailPage() {
         </div>
       </div>
 
-      {/* Modal chỉnh sửa công thức hiện tại */}
-      {editOpen && (
+      {/* Modal sửa công thức (chỉ render nếu có quyền sở hữu) */}
+      {canModify && editOpen && (
         <RecipeForm
           key={recipe.id}
           initialData={recipe}
@@ -251,14 +277,16 @@ export default function RecipeDetailPage() {
       )}
 
       {/* Hộp thoại xác nhận xóa */}
-      <ConfirmDialog
-        open={confirmOpen}
-        title="Delete Recipe"
-        message={`Are you sure you want to delete "${recipe.title}"? This action cannot be undone.`}
-        confirmLabel="Delete Recipe"
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setConfirmOpen(false)}
-      />
+      {canModify && (
+        <ConfirmDialog
+          open={confirmOpen}
+          title="Delete Recipe"
+          message={`Are you sure you want to delete "${recipe.title}"? This action cannot be undone.`}
+          confirmLabel="Delete Recipe"
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setConfirmOpen(false)}
+        />
+      )}
     </article>
   );
 }
