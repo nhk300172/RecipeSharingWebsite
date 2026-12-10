@@ -1,17 +1,17 @@
 /**
  * Biểu mẫu Đăng nhập (Mock Login Form).
  * - Hiển thị thông báo ngữ cảnh nếu người dùng vừa bị chuyển hướng từ thao tác cần đăng nhập.
- * - Hỗ trợ đăng nhập thủ công (có kiểm tra email & mật khẩu >= 8 ký tự)
- *   hoặc đăng nhập nhanh 1-click bằng tài khoản Demo.
+ * - Hỗ trợ đăng nhập thủ công hoặc đăng nhập nhanh 1-click bằng Demo User / Admin.
  */
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FiZap } from "react-icons/fi";
+import { FiShield, FiZap } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
+import { ADMIN_ACCOUNT } from "../../utils/authHelpers";
 import { validateLoginForm } from "../../utils/validators";
 
 export default function LoginForm() {
-  const { login, loginAsDemo } = useAuth();
+  const { login, loginAsDemo, loginAsAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -54,9 +54,15 @@ export default function LoginForm() {
     navigate(redirectTo, { replace: true });
   };
 
-  // Xử lý bấm nút đăng nhập nhanh 1-click bằng tài khoản DemoChef
+  // Đăng nhập nhanh 1-click bằng tài khoản người dùng thường (DemoChef)
   const handleDemoLogin = () => {
     loginAsDemo();
+    navigate(redirectTo, { replace: true });
+  };
+
+  // Đăng nhập nhanh 1-click bằng tài khoản Quản trị viên (AdminChef)
+  const handleAdminLogin = () => {
+    loginAsAdmin();
     navigate(redirectTo, { replace: true });
   };
 
@@ -141,22 +147,40 @@ export default function LoginForm() {
       <div className="relative my-1 flex items-center justify-center">
         <span className="w-full border-t border-[var(--border-color)]" />
         <span className="bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-secondary)]">
-          or
+          Quick Demo Access
         </span>
         <span className="w-full border-t border-[var(--border-color)]" />
       </div>
 
-      {/* Nút đăng nhập nhanh tài khoản Demo (1-click) */}
-      <button
-        type="button"
-        onClick={handleDemoLogin}
-        className="inline-flex items-center justify-center gap-2 rounded-lg border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-950/70"
-      >
-        <FiZap size={16} />
-        Try Demo Account (DemoChef)
-      </button>
+      {/* Cụm 2 nút đăng nhập nhanh: Tài khoản thường (DemoChef) & Quản trị viên (AdminChef) */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={handleDemoLogin}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2.5 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-950/70"
+        >
+          <FiZap size={15} />
+          Demo User
+        </button>
 
-      {/* Đường dẫn chuyển sang trang Đăng ký (giữ lại state trang trước đó) */}
+        <button
+          type="button"
+          onClick={handleAdminLogin}
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-purple-300 bg-purple-50 px-3 py-2.5 text-xs font-semibold text-purple-700 transition-colors hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-950/70"
+        >
+          <FiShield size={15} />
+          Admin (Full CRUD)
+        </button>
+      </div>
+
+      {/* Ghi chú thông tin đăng nhập Admin để tiện nhập tay khi thuyết trình */}
+      <p className="text-center text-xs text-[var(--text-secondary)]">
+        Admin credentials:{" "}
+        <span className="font-mono">{ADMIN_ACCOUNT.email}</span> /{" "}
+        <span className="font-mono">{ADMIN_ACCOUNT.password}</span>
+      </p>
+
+      {/* Đường dẫn chuyển sang trang Đăng ký */}
       <p className="text-center text-sm text-[var(--text-secondary)]">
         Don&apos;t have an account?{" "}
         <Link

@@ -167,7 +167,7 @@ export default function RecipeForm({ initialData = null, onSubmit, onCancel }) {
   return (
     // Khung nền mờ của modal; hộp form bên trong có max-h-[90vh] để tự cuộn khi nội dung dài
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-40 !mt-0 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
     >

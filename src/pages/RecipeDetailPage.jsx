@@ -1,7 +1,7 @@
 /**
  * Trang xem chi tiết một công thức ứng với route "/recipes/:id".
  * - Mọi người đều có thể xem đầy đủ ảnh, nguyên liệu, hướng dẫn và dinh dưỡng.
- * - Nút Yêu thích yêu cầu đăng nhập; nút Sửa và Xóa chỉ hiển thị cho đúng chủ sở hữu công thức.
+ * - Nút Yêu thích yêu cầu đăng nhập; nút Sửa và Xóa hiện cho chủ sở hữu HOẶC Admin.
  */
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -10,6 +10,7 @@ import {
   FiClock,
   FiEdit2,
   FiHeart,
+  FiShield,
   FiStar,
   FiTrash2,
   FiUser,
@@ -17,7 +18,7 @@ import {
 } from "react-icons/fi";
 import { useAuth } from "../context/AuthContext";
 import { useRecipes } from "../context/RecipeContext";
-import { isRecipeOwner } from "../utils/authHelpers";
+import { canModifyRecipe, isAdmin, isRecipeOwner } from "../utils/authHelpers";
 import LoadingSpinner from "../components/layout/LoadingSpinner";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import RecipeForm from "../components/recipes/RecipeForm";
@@ -64,10 +65,12 @@ export default function RecipeDetailPage() {
   }
 
   const isFavorite = favorites.includes(recipe.id);
-  // Kiểm tra người dùng đang đăng nhập có phải chủ sở hữu công thức này không
-  const canModify = isRecipeOwner(recipe, user);
+  // Tách riêng cờ tác giả (hiện "Your Recipe"), cờ Admin và cờ quyền Sửa/Xóa
+  const isOwner = isRecipeOwner(recipe, user);
+  const adminMode = isAdmin(user);
+  const canModify = canModifyRecipe(recipe, user);
 
-  // Yêu cầu đăng nhập nếu khách bấm nút Favorite, sau khi đăng nhập sẽ quay lại đúng trang chi tiết này
+  // Yêu cầu đăng nhập nếu khách bấm nút Favorite, sau đó quay lại đúng trang chi tiết này
   const handleFavoriteClick = () => {
     if (!user) {
       navigate("/login", {
@@ -81,14 +84,14 @@ export default function RecipeDetailPage() {
     toggleFavorite(recipe.id);
   };
 
-  // Lưu thay đổi sau khi chủ sở hữu chỉnh sửa công thức
+  // Lưu thay đổi sau khi chủ sở hữu hoặc Admin chỉnh sửa công thức
   const handleEditSubmit = async (payload) => {
     if (!canModify) return;
     await editRecipe(recipe.id, payload);
     setEditOpen(false);
   };
 
-  // Xóa công thức hiện tại (chỉ chủ sở hữu) và quay về trang chủ
+  // Xóa công thức hiện tại (chủ sở hữu hoặc Admin) và quay về trang chủ
   const handleConfirmDelete = async () => {
     if (!canModify) return;
     await deleteRecipe(recipe.id);
@@ -125,9 +128,15 @@ export default function RecipeDetailPage() {
                 <span className="rounded-full bg-orange-100 px-3 py-0.5 text-xs font-semibold text-orange-800 dark:bg-orange-900/40 dark:text-orange-200">
                   {recipe.category}
                 </span>
-                {canModify && (
+                {isOwner && (
                   <span className="rounded-full bg-orange-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                     Your Recipe
+                  </span>
+                )}
+                {/* Hiện nhãn Admin Access khi Admin đang mở món của cộng đồng/người khác */}
+                {adminMode && !isOwner && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                    <FiShield size={11} /> Admin Access
                   </span>
                 )}
                 {recipe.dietaryTags?.map((tag) => (
@@ -147,7 +156,7 @@ export default function RecipeDetailPage() {
               )}
             </div>
 
-            {/* Cụm nút thao tác: Favorite luôn hiện; Edit và Delete chỉ hiện với chủ sở hữu */}
+            {/* Cụm nút thao tác: Favorite luôn hiện; Edit và Delete hiện cho chủ sở hữu hoặc Admin */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -266,7 +275,7 @@ export default function RecipeDetailPage() {
         </div>
       </div>
 
-      {/* Modal sửa công thức (chỉ render nếu có quyền sở hữu) */}
+      {/* Modal sửa công thức (chỉ render nếu có quyền sở hữu hoặc quyền Admin) */}
       {canModify && editOpen && (
         <RecipeForm
           key={recipe.id}

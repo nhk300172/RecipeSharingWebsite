@@ -1,7 +1,8 @@
 /**
  * Thẻ hiển thị tóm tắt một công thức nấu ăn (Recipe Card) trong danh sách lưới.
- * - Áp dụng phân quyền: chỉ hiện nút Sửa/Xóa với công thức do chính người dùng hiện tại tạo.
- * - Khi khách chưa đăng nhập bấm nút tim sẽ tự chuyển sang trang /login kèm thông báo nhắc.
+ * - Nhãn "Yours" chỉ hiện trên món do chính người dùng tạo (isRecipeOwner).
+ * - Nút Sửa/Xóa hiện cho chủ sở hữu HOẶC tài khoản Admin (canModifyRecipe).
+ * - Khách chưa đăng nhập bấm nút tim sẽ tự chuyển sang /login kèm thông báo nhắc.
  */
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -15,7 +16,7 @@ import {
 } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
 import { useRecipes } from "../../context/RecipeContext";
-import { isRecipeOwner } from "../../utils/authHelpers";
+import { canModifyRecipe, isRecipeOwner } from "../../utils/authHelpers";
 
 // Bảng ánh xạ màu sắc riêng cho nhãn (badge) của từng danh mục món ăn
 const CATEGORY_COLORS = {
@@ -37,9 +38,10 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
   // Theo dõi trường hợp đường dẫn ảnh bị hỏng để chuyển sang giao diện placeholder
   const [imageBroken, setImageBroken] = useState(false);
 
-  // Kiểm tra trạng thái yêu thích và quyền sở hữu bài đăng của người dùng hiện tại
+  // Kiểm tra trạng thái yêu thích, quyền tác giả và quyền Sửa/Xóa (chủ sở hữu hoặc Admin)
   const isFavorite = favorites.includes(recipe.id);
-  const canModify = isRecipeOwner(recipe, user);
+  const isOwner = isRecipeOwner(recipe, user);
+  const canModify = canModifyRecipe(recipe, user);
 
   const badgeStyle =
     CATEGORY_COLORS[recipe.category] ||
@@ -83,14 +85,14 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           )}
         </Link>
 
-        {/* Nhãn danh mục và nhãn nhận diện bài đăng của chính bạn */}
+        {/* Nhãn danh mục và nhãn "Yours" (chỉ hiện trên món do chính bạn tạo) */}
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm ${badgeStyle}`}
           >
             {recipe.category}
           </span>
-          {canModify && (
+          {isOwner && (
             <span className="rounded-full bg-orange-600 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
               Yours
             </span>
@@ -111,7 +113,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
         </button>
       </div>
 
-      {/* Phần thân thẻ: Tiêu đề, mô tả ngắn, tác giả và các chỉ số nhanh */}
+      {/* Phần thân thẻ: Tiêu đề, mô tả ngắn và các chỉ số nhanh */}
       <div className="flex flex-1 flex-col p-4">
         <Link to={`/recipes/${recipe.id}`} className="group">
           <h3 className="line-clamp-1 text-lg font-bold transition-colors group-hover:text-orange-600">
@@ -136,7 +138,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           </span>
         </div>
 
-        {/* Hàng thao tác chân thẻ: Link xem chi tiết + tên tác giả hoặc nút Sửa/Xóa nếu là chủ sở hữu */}
+        {/* Hàng thao tác chân thẻ: Link xem chi tiết + nút Sửa/Xóa (nếu là chủ sở hữu hoặc Admin) */}
         <div className="mt-4 flex items-center justify-between border-t border-[var(--border-color)] pt-3">
           <Link
             to={`/recipes/${recipe.id}`}

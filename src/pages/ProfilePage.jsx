@@ -13,7 +13,7 @@ import {
   FiMessageSquare,
   FiUser,
 } from "react-icons/fi";
-import { isRecipeOwner } from "../utils/authHelpers";
+import { isAdmin, isRecipeOwner } from "../utils/authHelpers";
 import { useAuth } from "../context/AuthContext";
 import { useRecipes } from "../context/RecipeContext";
 import ProfileEditForm from "../components/profile/ProfileEditForm";
@@ -137,7 +137,15 @@ export default function ProfilePage() {
           )}
 
           <div>
-            <h1 className="text-2xl font-bold">{user.username}</h1>
+            {/* Hiển thị tên người dùng kèm huy hiệu Admin nếu có quyền quản trị */}
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold">{user.username}</h1>
+              {isAdmin(user) && (
+                <span className="rounded-full bg-purple-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                  Admin
+                </span>
+              )}
+            </div>
             <p className="text-sm text-[var(--text-secondary)]">{user.email}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {user.dietaryPreferences?.length > 0 ? (

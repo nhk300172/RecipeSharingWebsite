@@ -1,11 +1,11 @@
 /**
- * Context quản lý xác thực người dùng giả lập (Mock Authentication).
- * Hỗ trợ đăng ký, đăng nhập, đăng nhập nhanh bằng tài khoản Demo, đăng xuất,
- * cập nhật hồ sơ cá nhân và duy trì phiên đăng nhập qua localStorage.
+ * Context quản lý xác thực người dùng giả lập (Mock Authentication + RBAC).
+ * Hỗ trợ đăng ký (vai trò "user"), đăng nhập thủ công, đăng nhập nhanh Demo User / Admin,
+ * đăng xuất, cập nhật hồ sơ và duy trì phiên đăng nhập qua localStorage.
  */
 import { createContext, useContext, useEffect, useState } from "react";
 import { recipeApi } from "../services/api";
-import { DEMO_ACCOUNT } from "../utils/authHelpers";
+import { ADMIN_ACCOUNT, DEMO_ACCOUNT } from "../utils/authHelpers";
 
 const AuthContext = createContext();
 // Khóa lưu phiên người dùng đang đăng nhập hiện tại
@@ -36,19 +36,56 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Đăng ký tài khoản mới.
-   * Kiểm tra không cho trùng Email và không cho trùng Username (không phân biệt hoa/thường).
+   * Hàm phụ khởi tạo sẵn tài khoản Admin vào localStorage nếu chưa tồn tại.
+   * Luôn đảm bảo giữ đúng role: "admin" cho tài khoản này.
+   */
+  const ensureAdminAccount = () => {
+    const users = getUsersDb();
+    const existingAdmin = users.find(
+      (u) => u.email.toLowerCase() === ADMIN_ACCOUNT.email.toLowerCase(),
+    );
+
+    if (existingAdmin) {
+      return { ...existingAdmin, role: "admin" };
+    }
+
+    const adminUser = {
+      id: Date.now(),
+      username: ADMIN_ACCOUNT.username,
+      email: ADMIN_ACCOUNT.email,
+      password: ADMIN_ACCOUNT.password,
+      role: "admin",
+      avatarUrl: ADMIN_ACCOUNT.avatarUrl,
+      dietaryPreferences: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextUsers = [...users, adminUser];
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(nextUsers));
+    recipeApi.syncUserProfile(adminUser);
+    return adminUser;
+  };
+
+  /**
+   * Đăng ký tài khoản mới (luôn gán role: "user").
+   * Kiểm tra không cho trùng Email, trùng Username và không được lấy trùng thông tin Admin hệ thống.
    */
   const register = ({ username, email, password, avatarUrl = "" }) => {
     const users = getUsersDb();
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedUsername = username.trim().toLowerCase();
 
-    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+    if (
+      normalizedEmail === ADMIN_ACCOUNT.email.toLowerCase() ||
+      users.some((u) => u.email.toLowerCase() === normalizedEmail)
+    ) {
       return { ok: false, error: "This email is already registered." };
     }
 
-    if (users.some((u) => u.username.toLowerCase() === normalizedUsername)) {
+    if (
+      normalizedUsername === ADMIN_ACCOUNT.username.toLowerCase() ||
+      users.some((u) => u.username.toLowerCase() === normalizedUsername)
+    ) {
       return {
         ok: false,
         error: "This username is already taken. Please choose another.",
@@ -60,6 +97,7 @@ export function AuthProvider({ children }) {
       username: username.trim(),
       email: normalizedEmail,
       password,
+      role: "user", // Tài khoản đăng ký mới luôn có quyền người dùng thường
       avatarUrl: avatarUrl.trim(),
       dietaryPreferences: [],
       createdAt: new Date().toISOString(),
@@ -73,26 +111,38 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Đăng nhập bằng email và mật khẩu, đối chiếu với danh sách tài khoản trong localStorage.
+   * Đăng nhập bằng email và mật khẩu.
+   * Nếu khớp thông tin Admin mặc định dù chưa tạo trong localStorage thì tự kích hoạt tài khoản Admin.
    */
   const login = ({ email, password }) => {
+    const normalizedEmail = email.trim().toLowerCase();
     const users = getUsersDb();
+
     const found = users.find(
       (u) =>
-        u.email.toLowerCase() === email.trim().toLowerCase() &&
-        u.password === password,
+        u.email.toLowerCase() === normalizedEmail && u.password === password,
     );
-    if (!found) {
-      return { ok: false, error: "Invalid email or password." };
+
+    if (found) {
+      setUser(found);
+      return { ok: true, user: found };
     }
-    setUser(found);
-    return { ok: true, user: found };
+
+    // Cho phép gõ tay tài khoản Admin cố định để đăng nhập ngay trên trình duyệt mới
+    if (
+      normalizedEmail === ADMIN_ACCOUNT.email.toLowerCase() &&
+      password === ADMIN_ACCOUNT.password
+    ) {
+      const adminUser = ensureAdminAccount();
+      setUser(adminUser);
+      return { ok: true, user: adminUser };
+    }
+
+    return { ok: false, error: "Invalid email or password." };
   };
 
   /**
-   * Đăng nhập nhanh 1-click bằng tài khoản Demo (phục vụ kiểm thử & thuyết trình).
-   * Nếu tài khoản Demo đã tồn tại trong localStorage thì dùng lại hồ sơ cũ;
-   * nếu chưa có thì tự động khởi tạo mới.
+   * Đăng nhập nhanh 1-click bằng tài khoản người dùng thường (DemoChef).
    */
   const loginAsDemo = () => {
     const users = getUsersDb();
@@ -110,6 +160,7 @@ export function AuthProvider({ children }) {
       username: DEMO_ACCOUNT.username,
       email: DEMO_ACCOUNT.email,
       password: DEMO_ACCOUNT.password,
+      role: "user",
       avatarUrl: DEMO_ACCOUNT.avatarUrl,
       dietaryPreferences: ["high-protein"],
       createdAt: new Date().toISOString(),
@@ -123,13 +174,22 @@ export function AuthProvider({ children }) {
   };
 
   /**
+   * Đăng nhập nhanh 1-click bằng tài khoản Quản trị viên (AdminChef - toàn quyền Sửa/Xóa).
+   */
+  const loginAsAdmin = () => {
+    const adminUser = ensureAdminAccount();
+    setUser(adminUser);
+    return { ok: true, user: adminUser };
+  };
+
+  /**
    * Đăng xuất bằng cách xóa state user (useEffect sẽ tự dọn USER_KEY trong localStorage).
    */
   const logout = () => setUser(null);
 
   /**
    * Cập nhật thông tin hồ sơ (username, avatarUrl, dietaryPreferences).
-   * Kiểm tra tránh trường hợp đổi username trùng với tài khoản khác.
+   * Kiểm tra tránh đổi username trùng với tài khoản khác hoặc trùng tên Admin hệ thống.
    */
   const updateProfile = (updates) => {
     if (!user) return { ok: false, error: "Not logged in." };
@@ -138,11 +198,16 @@ export function AuthProvider({ children }) {
 
     if (updates.username) {
       const nextUsername = updates.username.trim().toLowerCase();
+      const isReservedAdminName =
+        user.email.toLowerCase() !== ADMIN_ACCOUNT.email.toLowerCase() &&
+        nextUsername === ADMIN_ACCOUNT.username.toLowerCase();
+
       const isTaken = users.some(
         (u) =>
           u.email !== user.email && u.username.toLowerCase() === nextUsername,
       );
-      if (isTaken) {
+
+      if (isTaken || isReservedAdminName) {
         return {
           ok: false,
           error: "This username is already taken. Please choose another.",
@@ -150,9 +215,11 @@ export function AuthProvider({ children }) {
       }
     }
 
+    // Giữ nguyên trường role hiện có để tránh vô tình làm mất quyền Admin khi sửa hồ sơ
     const updatedUser = {
       ...user,
       ...updates,
+      role: user.role || "user",
       username: updates.username ? updates.username.trim() : user.username,
     };
 
@@ -167,7 +234,15 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, login, loginAsDemo, register, logout, updateProfile }}
+      value={{
+        user,
+        login,
+        loginAsDemo,
+        loginAsAdmin,
+        register,
+        logout,
+        updateProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>

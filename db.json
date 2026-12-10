@@ -59,8 +59,7 @@
       "rating": 4.8,
       "ratingsCount": 19,
       "dietaryTags": [
-        "vegetarian",
-        "low-calorie"
+        "high-protein"
       ],
       "image": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=800&auto=format&fit=crop",
       "author": "HealthyHannah",
@@ -371,32 +370,6 @@
         "carbs": 34
       },
       "comments": []
-    },
-    {
-      "title": "gdfbfhbafdvdfv",
-      "description": "vsvsdvsdvfv",
-      "ingredients": [
-        "efvvwdvdwvw"
-      ],
-      "instructions": "wvdvdsvdsvsd",
-      "cookingTime": 30,
-      "servings": 2,
-      "category": "Dinner",
-      "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&auto=format&fit=crop",
-      "dietaryTags": [],
-      "nutritionalInfo": {
-        "calories": 350,
-        "protein": 15,
-        "fat": 12,
-        "carbs": 40
-      },
-      "author": "Guest Chef",
-      "authorEmail": "",
-      "id": 1796739729335,
-      "rating": 0,
-      "ratingsCount": 0,
-      "comments": [],
-      "createdAt": "2026-12-08T14:22:09.335Z"
     }
   ],
   "users": [
