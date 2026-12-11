@@ -1,22 +1,15 @@
 /**
  * Thẻ hiển thị tóm tắt một công thức nấu ăn (Recipe Card) trong danh sách lưới.
+ * - Dùng FavoriteButton tách riêng có hiệu ứng khi bấm tim.
  * - Nhãn "Yours" chỉ hiện trên món do chính người dùng tạo (isRecipeOwner).
  * - Nút Sửa/Xóa hiện cho chủ sở hữu HOẶC tài khoản Admin (canModifyRecipe).
- * - Khách chưa đăng nhập bấm nút tim sẽ tự chuyển sang /login kèm thông báo nhắc.
  */
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  FiClock,
-  FiEdit2,
-  FiHeart,
-  FiStar,
-  FiTrash2,
-  FiUsers,
-} from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { FiClock, FiEdit2, FiStar, FiTrash2, FiUsers } from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
-import { useRecipes } from "../../context/RecipeContext";
 import { canModifyRecipe, isRecipeOwner } from "../../utils/authHelpers";
+import FavoriteButton from "./FavoriteButton";
 
 // Bảng ánh xạ màu sắc riêng cho nhãn (badge) của từng danh mục món ăn
 const CATEGORY_COLORS = {
@@ -31,35 +24,17 @@ const CATEGORY_COLORS = {
 
 export default function RecipeItem({ recipe, onEdit, onDelete }) {
   const { user } = useAuth();
-  const { favorites, toggleFavorite } = useRecipes();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   // Theo dõi trường hợp đường dẫn ảnh bị hỏng để chuyển sang giao diện placeholder
   const [imageBroken, setImageBroken] = useState(false);
 
-  // Kiểm tra trạng thái yêu thích, quyền tác giả và quyền Sửa/Xóa (chủ sở hữu hoặc Admin)
-  const isFavorite = favorites.includes(recipe.id);
+  // Kiểm tra quyền tác giả và quyền Sửa/Xóa (chủ sở hữu hoặc Admin)
   const isOwner = isRecipeOwner(recipe, user);
   const canModify = canModifyRecipe(recipe, user);
 
   const badgeStyle =
     CATEGORY_COLORS[recipe.category] ||
     "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200";
-
-  // Xử lý bấm nút trái tim: yêu cầu đăng nhập trước khi lưu món yêu thích
-  const handleFavoriteClick = () => {
-    if (!user) {
-      navigate("/login", {
-        state: {
-          from: location.pathname,
-          message: "Please log in to save recipes to your favorites.",
-        },
-      });
-      return;
-    }
-    toggleFavorite(recipe.id);
-  };
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md">
@@ -99,18 +74,12 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           )}
         </div>
 
-        {/* Nút bấm thả tim / bỏ tim (mời đăng nhập nếu là khách) */}
-        <button
-          type="button"
-          onClick={handleFavoriteClick}
-          title={user ? "Toggle favorite" : "Log in to favorite"}
-          aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-          className={`absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-sm transition-transform active:scale-90 dark:bg-slate-900/90 ${
-            isFavorite ? "text-red-500" : "text-slate-500 hover:text-red-500"
-          }`}
-        >
-          <FiHeart size={16} className={isFavorite ? "fill-current" : ""} />
-        </button>
+        {/* Component nút thả tim có hoạt ảnh */}
+        <FavoriteButton
+          recipeId={recipe.id}
+          variant="icon"
+          className="absolute right-3 top-3"
+        />
       </div>
 
       {/* Phần thân thẻ: Tiêu đề, mô tả ngắn và các chỉ số nhanh */}

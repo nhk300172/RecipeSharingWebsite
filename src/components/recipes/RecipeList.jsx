@@ -1,7 +1,6 @@
 /**
- * Component hiển thị danh sách công thức dưới dạng lưới Responsive (CSS Grid):
- * 1 cột trên điện thoại, 2 cột trên máy tính bảng (sm) và 3 cột trên máy tính (lg).
- * Hiển thị hộp thông báo trống thân thiện nếu danh sách không có công thức nào.
+ * Component hiển thị danh sách công thức dưới dạng lưới Responsive (CSS Grid).
+ * Cho phép tùy biến số cột qua prop gridClassName (mặc định 1 cột mobile, 2 cột tablet, 3 cột desktop).
  */
 import RecipeItem from "./RecipeItem";
 
@@ -10,8 +9,9 @@ export default function RecipeList({
   onEdit,
   onDelete,
   emptyMessage = "No recipes found yet. Try adding your first dish!",
+  gridClassName = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
 }) {
-  // Trường hợp danh sách rỗng -> hiển thị thông báo thay vì vùng trắng trống
+  // Trường hợp danh sách rỗng -> hiển thị khung thông báo thân thiện
   if (!recipes || recipes.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-10 text-center">
@@ -21,7 +21,7 @@ export default function RecipeList({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className={`grid gap-5 ${gridClassName}`}>
       {recipes.map((recipe) => (
         <RecipeItem
           key={recipe.id}
