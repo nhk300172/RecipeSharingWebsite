@@ -6,7 +6,14 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FiClock, FiEdit2, FiStar, FiTrash2, FiUsers } from "react-icons/fi";
+import {
+  FiClock,
+  FiEdit2,
+  FiMessageSquare,
+  FiStar,
+  FiTrash2,
+  FiUsers,
+} from "react-icons/fi";
 import { useAuth } from "../../context/AuthContext";
 import { canModifyRecipe, isRecipeOwner } from "../../utils/authHelpers";
 import FavoriteButton from "./FavoriteButton";
@@ -94,7 +101,7 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           {recipe.description || "A delicious homemade recipe."}
         </p>
 
-        {/* Thời gian nấu, số khẩu phần và điểm đánh giá sao */}
+        {/* Thời gian nấu, số khẩu phần và điểm đánh giá sao và số lượng bình luận*/}
         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1">
             <FiClock size={14} /> {recipe.cookingTime} min
@@ -104,6 +111,10 @@ export default function RecipeItem({ recipe, onEdit, onDelete }) {
           </span>
           <span className="inline-flex items-center gap-1 font-medium text-amber-500">
             <FiStar size={14} className="fill-current" /> {recipe.rating || 0}
+          </span>
+          {/* Hiển thị số lượng bình luận dạng icon + số để giữ thẻ gọn gàng */}
+          <span className="inline-flex items-center gap-1" title="Comments">
+            <FiMessageSquare size={14} /> {recipe.comments?.length || 0}
           </span>
         </div>
 

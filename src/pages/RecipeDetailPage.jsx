@@ -1,15 +1,16 @@
 /**
  * Trang xem chi tiết một công thức ứng với route "/recipes/:id".
- * - Mọi người đều có thể xem đầy đủ ảnh, nguyên liệu, hướng dẫn và dinh dưỡng.
- * - Nút Yêu thích yêu cầu đăng nhập; nút Sửa và Xóa hiện cho chủ sở hữu HOẶC Admin.
+ * Tích hợp đầy đủ: ảnh bìa, nút Favorite có hiệu ứng, nút Sửa/Xóa (chủ sở hữu hoặc Admin),
+ * danh sách nguyên liệu, hướng dẫn, bảng dinh dưỡng trực quan (NutritionInfo),
+ * chấm điểm 5 sao (RatingStars), chia sẻ MXH (ShareButtons) và bình luận (CommentForm/List).
  */
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   FiArrowLeft,
   FiClock,
   FiEdit2,
-  FiHeart,
+  FiMessageSquare,
   FiShield,
   FiStar,
   FiTrash2,
@@ -22,20 +23,18 @@ import { canModifyRecipe, isAdmin, isRecipeOwner } from "../utils/authHelpers";
 import LoadingSpinner from "../components/layout/LoadingSpinner";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import RecipeForm from "../components/recipes/RecipeForm";
+import FavoriteButton from "../components/recipes/FavoriteButton";
+import RatingStars from "../components/recipes/RatingStars";
+import ShareButtons from "../components/recipes/ShareButtons";
+import NutritionInfo from "../components/recipes/NutritionInfo";
+import CommentForm from "../components/comments/CommentForm";
+import CommentList from "../components/comments/CommentList";
 
 export default function RecipeDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
-  const {
-    recipes,
-    loading,
-    favorites,
-    toggleFavorite,
-    editRecipe,
-    deleteRecipe,
-  } = useRecipes();
+  const { recipes, loading, editRecipe, deleteRecipe } = useRecipes();
 
   // Trạng thái mở modal chỉnh sửa và hộp thoại xác nhận xóa
   const [editOpen, setEditOpen] = useState(false);
@@ -64,25 +63,11 @@ export default function RecipeDetailPage() {
     );
   }
 
-  const isFavorite = favorites.includes(recipe.id);
   // Tách riêng cờ tác giả (hiện "Your Recipe"), cờ Admin và cờ quyền Sửa/Xóa
   const isOwner = isRecipeOwner(recipe, user);
   const adminMode = isAdmin(user);
   const canModify = canModifyRecipe(recipe, user);
-
-  // Yêu cầu đăng nhập nếu khách bấm nút Favorite, sau đó quay lại đúng trang chi tiết này
-  const handleFavoriteClick = () => {
-    if (!user) {
-      navigate("/login", {
-        state: {
-          from: location.pathname,
-          message: "Please log in to save recipes to your favorites.",
-        },
-      });
-      return;
-    }
-    toggleFavorite(recipe.id);
-  };
+  const comments = recipe.comments || [];
 
   // Lưu thay đổi sau khi chủ sở hữu hoặc Admin chỉnh sửa công thức
   const handleEditSubmit = async (payload) => {
@@ -121,7 +106,8 @@ export default function RecipeDetailPage() {
           </div>
         )}
 
-        <div className="p-6">
+        <div className="space-y-6 p-6">
+          {/* Phần đầu: nhãn danh mục, thẻ chế độ ăn, tiêu đề và cụm nút thao tác */}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -133,7 +119,6 @@ export default function RecipeDetailPage() {
                     Your Recipe
                   </span>
                 )}
-                {/* Hiện nhãn Admin Access khi Admin đang mở món của cộng đồng/người khác */}
                 {adminMode && !isOwner && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-purple-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                     <FiShield size={11} /> Admin Access
@@ -156,20 +141,9 @@ export default function RecipeDetailPage() {
               )}
             </div>
 
-            {/* Cụm nút thao tác: Favorite luôn hiện; Edit và Delete hiện cho chủ sở hữu hoặc Admin */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleFavoriteClick}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                  isFavorite
-                    ? "border-red-300 bg-red-50 text-red-600 dark:border-red-900 dark:bg-red-950/40"
-                    : "border-[var(--border-color)] hover:border-red-400 hover:text-red-500"
-                }`}
-              >
-                <FiHeart className={isFavorite ? "fill-current" : ""} />
-                {isFavorite ? "Favorited" : "Favorite"}
-              </button>
+            {/* Cụm nút thao tác: Favorite dùng lại FavoriteButton; Edit/Delete cho chủ sở hữu hoặc Admin */}
+            <div className="flex flex-wrap items-center gap-2">
+              <FavoriteButton recipeId={recipe.id} variant="button" />
 
               {canModify && (
                 <>
@@ -194,7 +168,7 @@ export default function RecipeDetailPage() {
           </div>
 
           {/* Thanh thông số nhanh */}
-          <div className="mt-5 flex flex-wrap gap-5 border-y border-[var(--border-color)] py-3 text-sm text-[var(--text-secondary)]">
+          <div className="flex flex-wrap gap-5 border-y border-[var(--border-color)] py-3 text-sm text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <FiClock /> {recipe.cookingTime} minutes
             </span>
@@ -204,6 +178,10 @@ export default function RecipeDetailPage() {
             <span className="inline-flex items-center gap-1.5 font-semibold text-amber-500">
               <FiStar className="fill-current" /> {recipe.rating || 0} / 5
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <FiMessageSquare /> {comments.length}{" "}
+              {comments.length === 1 ? "comment" : "comments"}
+            </span>
             {recipe.author && (
               <span className="inline-flex items-center gap-1.5">
                 <FiUser /> By {recipe.author}
@@ -211,8 +189,8 @@ export default function RecipeDetailPage() {
             )}
           </div>
 
-          {/* Cột Nguyên liệu và Cột Hướng dẫn + Dinh dưỡng */}
-          <div className="mt-6 grid gap-8 md:grid-cols-3">
+          {/* Cột Nguyên liệu và Cột Hướng dẫn chế biến */}
+          <div className="grid gap-8 md:grid-cols-3">
             <section className="md:col-span-1">
               <h2 className="text-lg font-bold">Ingredients</h2>
               <ul className="mt-3 space-y-2 text-sm">
@@ -225,55 +203,45 @@ export default function RecipeDetailPage() {
               </ul>
             </section>
 
-            <section className="md:col-span-2">
-              <h2 className="text-lg font-bold">Instructions</h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
-                {recipe.instructions}
-              </p>
+            <section className="space-y-6 md:col-span-2">
+              <div>
+                <h2 className="text-lg font-bold">Instructions</h2>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)]">
+                  {recipe.instructions}
+                </p>
+              </div>
 
-              {recipe.nutritionalInfo && (
-                <div className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-4">
-                  <h3 className="text-sm font-bold">Nutrition (per serving)</h3>
-                  <div className="mt-2 grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
-                    <div className="rounded-lg bg-[var(--bg-surface)] p-2">
-                      <p className="text-lg font-bold text-orange-600">
-                        {recipe.nutritionalInfo.calories}
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Calories
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[var(--bg-surface)] p-2">
-                      <p className="text-lg font-bold">
-                        {recipe.nutritionalInfo.protein}g
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Protein
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[var(--bg-surface)] p-2">
-                      <p className="text-lg font-bold">
-                        {recipe.nutritionalInfo.fat}g
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Fat
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[var(--bg-surface)] p-2">
-                      <p className="text-lg font-bold">
-                        {recipe.nutritionalInfo.carbs}g
-                      </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
-                        Carbs
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
+              {/* Biểu đồ thanh dinh dưỡng có nút đổi Per Serving / Total và huy hiệu chế độ ăn */}
+              <NutritionInfo
+                nutritionalInfo={recipe.nutritionalInfo}
+                servings={recipe.servings}
+                dietaryTags={recipe.dietaryTags}
+              />
             </section>
+          </div>
+
+          {/* Khu vực tương tác: Đánh giá 5 sao và Chia sẻ mạng xã hội */}
+          <div className="grid gap-4 border-t border-[var(--border-color)] pt-6 md:grid-cols-2">
+            <RatingStars
+              recipeId={recipe.id}
+              rating={recipe.rating}
+              ratingsCount={recipe.ratingsCount}
+            />
+            <ShareButtons recipeId={recipe.id} recipeTitle={recipe.title} />
           </div>
         </div>
       </div>
+
+      {/* Khu vực Bình luận cộng đồng (CommentForm + CommentList) */}
+      <section className="space-y-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
+          <FiMessageSquare className="text-orange-600" />
+          <span>Comments ({comments.length})</span>
+        </h2>
+
+        <CommentForm recipeId={recipe.id} />
+        <CommentList comments={comments} />
+      </section>
 
       {/* Modal sửa công thức (chỉ render nếu có quyền sở hữu hoặc quyền Admin) */}
       {canModify && editOpen && (

@@ -163,8 +163,8 @@
       "cookingTime": 25,
       "servings": 3,
       "category": "Lunch",
-      "rating": 4.9,
-      "ratingsCount": 24,
+      "rating": 4.7,
+      "ratingsCount": 27,
       "dietaryTags": [
         "vegetarian",
         "low-calorie"
@@ -179,6 +179,14 @@
         "carbs": 22
       },
       "comments": [
+        {
+          "id": 1797001642513,
+          "username": "DemoChef",
+          "authorEmail": "demo@recipeshare.com",
+          "avatarUrl": "https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=200&auto=format&fit=crop",
+          "text": "Such a good recipe.",
+          "timestamp": "2026-12-11T15:07:22.513Z"
+        },
         {
           "id": 103,
           "username": "VeggieLover",

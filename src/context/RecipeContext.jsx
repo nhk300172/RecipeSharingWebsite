@@ -190,15 +190,19 @@ export function RecipeProvider({ children }) {
   };
 
   /**
-   * Thêm bình luận mới (cắt tối đa 500 ký tự) gắn kèm tên người dùng, email và timestamp.
+   * Thêm bình luận mới (cắt tối đa 500 ký tự) gắn kèm tên, email, ảnh đại diện và timestamp.
    */
-  const addComment = async (id, { username, authorEmail = "", text }) => {
+  const addComment = async (
+    id,
+    { username, authorEmail = "", avatarUrl = "", text },
+  ) => {
     const target = recipes.find((r) => String(r.id) === String(id));
     if (!target) return;
     const newComment = {
       id: Date.now(),
       username: username || "Guest",
       authorEmail,
+      avatarUrl,
       text: text.trim().slice(0, 500),
       timestamp: new Date().toISOString(),
     };
