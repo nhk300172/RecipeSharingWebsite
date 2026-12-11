@@ -13,6 +13,7 @@ import RecipeDetailPage from "./pages/RecipeDetailPage";
 import ProfilePage from "./pages/ProfilePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
+import MealPlannerPage from "./pages/MealPlannerPage";
 
 /**
  * Khung giao diện chung cho mọi trang: gồm thanh Navbar ở trên,
@@ -38,10 +39,7 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/recipes/:id" element={<RecipeDetailPage />} />
-          <Route
-            path="/meal-planner"
-            element={<div>Meal Planner Page (Tuần 3)</div>}
-          />
+          <Route path="/meal-planner" element={<MealPlannerPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

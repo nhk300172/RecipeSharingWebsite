@@ -31,6 +31,7 @@ import FavoriteList from "../components/recipes/FavoriteList";
 import SearchInput from "../components/filters/SearchInput";
 import SortDropdown from "../components/filters/SortDropdown";
 import FilterBar from "../components/filters/FilterBar";
+import RecipeSuggestions from "../components/recipes/RecipeSuggestions";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -182,6 +183,9 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* Băng chuyền gợi ý 3–5 công thức cá nhân hóa ("Suggested for You") */}
+      <RecipeSuggestions />
 
       {/* Bố cục chính 2 cột Responsive: Sidebar (<aside>) bên trái trên Desktop + Khu vực danh sách bên phải */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
