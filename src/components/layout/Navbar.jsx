@@ -39,11 +39,24 @@ export default function Navbar() {
     <header className="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)] transition-colors">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         {/* Logo thương hiệu bấm vào quay về trang chủ */}
+        {/* Logo kết hợp icon + tên thương hiệu (bo góc nhẹ nền trắng giúp rõ nét ở cả Dark Mode) */}
         <Link
           to="/"
-          className="flex items-center gap-2 text-xl font-bold text-orange-600"
+          className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
         >
-          <span>RecipeShare</span>
+          <img
+            src="/logo.png"
+            alt="Recipe Sharing Website logo"
+            className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 shadow-xs"
+          />
+          <div className="flex flex-col leading-tight">
+            <span className="text-base font-bold tracking-tight text-orange-600">
+              BiteBook
+            </span>
+            <span className="hidden text-[10px] font-medium tracking-wider text-[var(--text-secondary)] sm:block">
+              SHARE · COOK · CONNECT
+            </span>
+          </div>
         </Link>
 
         {/* Các liên kết điều hướng chính trên Desktop */}
