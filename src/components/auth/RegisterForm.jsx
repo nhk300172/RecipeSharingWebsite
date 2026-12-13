@@ -60,10 +60,10 @@ export default function RegisterForm() {
       noValidate
       className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm"
     >
-      {/* Tiêu đề form */}
-      <div>
-        <h1 className="text-2xl font-bold">Create an Account</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+      {/* Phần đầu thẻ đăng ký: căn giữa đồng bộ với trang đăng nhập */}
+      <div className="mb-5 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">Create an Account</h1>
+        <p className="mx-auto mt-1.5 max-w-xs text-sm text-[var(--text-secondary)]">
           Join RecipeShare to publish your own dishes and save meal plans.
         </p>
       </div>
@@ -183,7 +183,7 @@ export default function RegisterForm() {
       </button>
 
       {/* Liên kết quay lại trang Đăng nhập */}
-      <p className="text-center text-sm text-[var(--text-secondary)]">
+      <p className="mt-5 border-t border-[var(--border-color)] pt-4 text-center text-sm text-[var(--text-secondary)]">
         Already have an account?{" "}
         <Link
           to="/login"

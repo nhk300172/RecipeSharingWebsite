@@ -8,6 +8,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { RecipeProvider, useRecipes } from "./context/RecipeContext";
 import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
 import HomePage from "./pages/HomePage";
 import RecipeDetailPage from "./pages/RecipeDetailPage";
 import ProfilePage from "./pages/ProfilePage";
@@ -23,11 +24,11 @@ function AppShell() {
   const { apiNotice } = useRecipes();
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors">
       <Navbar />
 
-      {/* Thẻ <main> ngữ nghĩa chứa nội dung trang hiện hành */}
-      <main className="mx-auto max-w-6xl p-4">
+      {/* w-full flex-1 giúp nội dung chiếm hết phần trống còn lại và đẩy Footer sát đáy màn hình */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {/* Chỉ hiển thị banner cảnh báo vàng khi ứng dụng đang dùng dữ liệu dự phòng từ localStorage */}
         {apiNotice && (
           <div className="mb-4 rounded-lg bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
@@ -45,6 +46,8 @@ function AppShell() {
           <Route path="/register" element={<RegisterPage />} />
         </Routes>
       </main>
+
+      <Footer />
     </div>
   );
 }

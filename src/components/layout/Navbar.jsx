@@ -36,7 +36,7 @@ export default function Navbar() {
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)]/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)] transition-colors">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         {/* Logo thương hiệu bấm vào quay về trang chủ */}
         <Link

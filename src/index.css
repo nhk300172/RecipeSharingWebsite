@@ -5,6 +5,7 @@
 
 /* Các biến màu CSS (Custom Properties) dùng cho chế độ Sáng (Light Mode - mặc định) */
 :root {
+  color-scheme: light;
   --bg-primary: #f8fafc; /* Màu nền chính toàn trang */
   --bg-surface: #ffffff; /* Màu nền cho các thẻ card, thanh navbar, modal */
   --text-primary: #0f172a; /* Màu chữ chính */
@@ -15,6 +16,7 @@
 
 /* Ghi đè lại các biến màu khi thẻ <html> có class ".dark" (Dark Mode) */
 .dark {
+  color-scheme: dark;
   --bg-primary: #0f172a;
   --bg-surface: #1e293b;
   --text-primary: #f8fafc;

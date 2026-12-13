@@ -72,10 +72,10 @@ export default function LoginForm() {
       noValidate
       className="mx-auto flex w-full max-w-md flex-col gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm"
     >
-      {/* Tiêu đề form */}
-      <div>
-        <h1 className="text-2xl font-bold">Welcome Back</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+      {/* Phần đầu thẻ đăng nhập: căn giữa tiêu đề và mô tả cho cân đối */}
+      <div className="mb-5 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">Welcome Back</h1>
+        <p className="mx-auto mt-1.5 max-w-xs text-sm text-[var(--text-secondary)]">
           Sign in to create recipes, save favorites, and build your meal plan.
         </p>
       </div>
@@ -143,13 +143,13 @@ export default function LoginForm() {
         Log In
       </button>
 
-      {/* Đường kẻ phân cách */}
-      <div className="relative my-1 flex items-center justify-center">
-        <span className="w-full border-t border-[var(--border-color)]" />
-        <span className="bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-secondary)]">
+      {/* Đường phân cách nằm ngang 1 dòng: shrink-0 và whitespace-nowrap chống bẻ chữ theo chiều dọc */}
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-px flex-1 bg-[var(--border-color)]" />
+        <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
           Quick Demo Access
         </span>
-        <span className="w-full border-t border-[var(--border-color)]" />
+        <div className="h-px flex-1 bg-[var(--border-color)]" />
       </div>
 
       {/* Cụm 2 nút đăng nhập nhanh: Tài khoản thường (DemoChef) & Quản trị viên (AdminChef) */}
@@ -173,15 +173,15 @@ export default function LoginForm() {
         </button>
       </div>
 
-      {/* Ghi chú thông tin đăng nhập Admin để tiện nhập tay khi thuyết trình */}
-      <p className="text-center text-xs text-[var(--text-secondary)]">
-        Admin credentials:{" "}
-        <span className="font-mono">{ADMIN_ACCOUNT.email}</span> /{" "}
-        <span className="font-mono">{ADMIN_ACCOUNT.password}</span>
+      {/* Thông tin tài khoản Admin mẫu dạng hộp nhỏ gọn, dễ đọc */}
+      <p className="rounded-lg bg-[var(--bg-primary)] px-3 py-1.5 text-center text-[11px] text-[var(--text-secondary)]">
+        Admin:{" "}
+        <span className="font-mono font-medium">{ADMIN_ACCOUNT.email}</span> /{" "}
+        <span className="font-mono font-medium">{ADMIN_ACCOUNT.password}</span>
       </p>
 
-      {/* Đường dẫn chuyển sang trang Đăng ký */}
-      <p className="text-center text-sm text-[var(--text-secondary)]">
+      {/* Đường kẻ mảnh tách phần chuyển sang trang Đăng ký */}
+      <p className="border-t border-[var(--border-color)] pt-4 text-center text-sm text-[var(--text-secondary)]">
         Don&apos;t have an account?{" "}
         <Link
           to="/register"
