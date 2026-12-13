@@ -1,13 +1,15 @@
 /**
  * Trang quản lý hồ sơ cá nhân ứng với route "/profile".
- * Hiển thị thông tin tài khoản, sở thích ăn uống, thẻ thống kê hoạt động
+ * Hiển thị thông tin tài khoản, sở thích ăn uống, 3 thẻ thống kê hoạt động có thể bấm chuyển tab nhanh
  * (số công thức đã tạo, số món yêu thích, số bình luận đã đăng), form sửa hồ sơ
- * và 2 tab danh sách công thức đã tạo / đã yêu thích.
+ * và 3 tab chi tiết: Created Recipes / Favorited Recipes / My Comments.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  FiArrowRight,
   FiBookOpen,
+  FiClock,
   FiEdit,
   FiHeart,
   FiMessageSquare,
@@ -21,13 +23,27 @@ import RecipeList from "../components/recipes/RecipeList";
 import RecipeForm from "../components/recipes/RecipeForm";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 
+/** Định dạng thời gian hiển thị ngắn gọn cho từng bình luận (xử lý an toàn nếu thiếu timestamp). */
+function formatCommentDate(timestamp) {
+  if (!timestamp) return "Recently";
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) return "Recently";
+  return parsed.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth();
   const { recipes, favorites, editRecipe, deleteRecipe } = useRecipes();
 
   // Trạng thái bật/tắt khung form chỉnh sửa hồ sơ
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  // Tab đang chọn: "created" (Món đã tạo) hoặc "favorites" (Món yêu thích)
+  // Tab đang chọn: "created" | "favorites" | "comments"
   const [activeTab, setActiveTab] = useState("created");
   // Công thức đang mở sửa hoặc đang chờ xác nhận xóa ngay từ trang Profile
   const [editingRecipe, setEditingRecipe] = useState(null);
@@ -44,7 +60,8 @@ export default function ProfilePage() {
         </div>
         <h1 className="mt-4 text-xl font-bold">Sign in to view your profile</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Manage your dietary preferences, created recipes, and favorite dishes.
+          Manage your dietary preferences, created recipes, favorite dishes, and
+          comment history.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link
@@ -70,16 +87,31 @@ export default function ProfilePage() {
   // Lọc danh sách công thức người dùng đã bấm thả tim
   const favoritedRecipes = recipes.filter((r) => favorites.includes(r.id));
 
-  // Đếm tổng số bình luận người dùng đã đăng trên toàn bộ các công thức
-  const commentsPostedCount = recipes.reduce((total, recipe) => {
-    const matches = (recipe.comments || []).filter(
-      (c) =>
-        (c.authorEmail && c.authorEmail === user.email) ||
-        (c.username &&
-          c.username.toLowerCase() === user.username.toLowerCase()),
-    );
-    return total + matches.length;
-  }, 0);
+  // Gom toàn bộ bình luận của người dùng kèm thông tin công thức tương ứng, sắp xếp mới nhất lên đầu
+  const userComments = recipes
+    .flatMap((recipe) =>
+      (recipe.comments || [])
+        .filter(
+          (c) =>
+            (c.authorEmail && c.authorEmail === user.email) ||
+            (c.username &&
+              c.username.toLowerCase() === user.username.toLowerCase()),
+        )
+        .map((comment) => ({
+          ...comment,
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          recipeCategory: recipe.category,
+          recipeImage: recipe.image,
+        })),
+    )
+    .sort((a, b) => {
+      const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+      const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      return (
+        (Number.isNaN(timeB) ? 0 : timeB) - (Number.isNaN(timeA) ? 0 : timeA)
+      );
+    });
 
   // Xử lý lưu hồ sơ mới từ ProfileEditForm
   const handleSaveProfile = (updates) => {
@@ -186,10 +218,18 @@ export default function ProfilePage() {
         />
       )}
 
-      {/* 3 thẻ tóm tắt hoạt động của người dùng */}
+      {/* 3 thẻ tóm tắt hoạt động (bấm trực tiếp vào từng thẻ để mở tab tương ứng bên dưới) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-900/40">
+        <button
+          type="button"
+          onClick={() => setActiveTab("created")}
+          className={`flex items-center gap-4 rounded-2xl border bg-[var(--bg-surface)] p-4 text-left shadow-sm transition-colors ${
+            activeTab === "created"
+              ? "border-orange-500 ring-1 ring-orange-500/30"
+              : "border-[var(--border-color)] hover:border-orange-400"
+          }`}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-600 dark:bg-orange-900/40">
             <FiBookOpen size={20} />
           </span>
           <div>
@@ -198,10 +238,18 @@ export default function ProfilePage() {
               Recipes Created
             </p>
           </div>
-        </div>
+        </button>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-900/40">
+        <button
+          type="button"
+          onClick={() => setActiveTab("favorites")}
+          className={`flex items-center gap-4 rounded-2xl border bg-[var(--bg-surface)] p-4 text-left shadow-sm transition-colors ${
+            activeTab === "favorites"
+              ? "border-orange-500 ring-1 ring-orange-500/30"
+              : "border-[var(--border-color)] hover:border-orange-400"
+          }`}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-900/40">
             <FiHeart size={20} />
           </span>
           <div>
@@ -210,28 +258,36 @@ export default function ProfilePage() {
               Favorite Recipes
             </p>
           </div>
-        </div>
+        </button>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-900/40">
+        <button
+          type="button"
+          onClick={() => setActiveTab("comments")}
+          className={`flex items-center gap-4 rounded-2xl border bg-[var(--bg-surface)] p-4 text-left shadow-sm transition-colors ${
+            activeTab === "comments"
+              ? "border-orange-500 ring-1 ring-orange-500/30"
+              : "border-[var(--border-color)] hover:border-orange-400"
+          }`}
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-600 dark:bg-sky-900/40">
             <FiMessageSquare size={20} />
           </span>
           <div>
-            <p className="text-2xl font-bold">{commentsPostedCount}</p>
+            <p className="text-2xl font-bold">{userComments.length}</p>
             <p className="text-xs text-[var(--text-secondary)]">
               Comments Posted
             </p>
           </div>
-        </div>
+        </button>
       </div>
 
-      {/* Thanh chuyển đổi giữa danh sách Món đã tạo và Món yêu thích */}
+      {/* Thanh chuyển đổi giữa 3 danh sách: Món đã tạo, Món yêu thích và Bình luận của tôi */}
       <div>
-        <div className="mb-4 flex gap-2 border-b border-[var(--border-color)]">
+        <div className="mb-4 flex gap-2 overflow-x-auto border-b border-[var(--border-color)]">
           <button
             type="button"
             onClick={() => setActiveTab("created")}
-            className={`border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === "created"
                 ? "border-orange-600 text-orange-600"
                 : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -242,7 +298,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => setActiveTab("favorites")}
-            className={`border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === "favorites"
                 ? "border-orange-600 text-orange-600"
                 : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -250,21 +306,124 @@ export default function ProfilePage() {
           >
             Favorited Recipes ({favoritedRecipes.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("comments")}
+            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === "comments"
+                ? "border-orange-600 text-orange-600"
+                : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            My Comments ({userComments.length})
+          </button>
         </div>
 
-        {/* Hiển thị lưới công thức tương ứng với tab đang chọn */}
-        {activeTab === "created" ? (
+        {/* Nội dung tương ứng với từng tab đang chọn */}
+        {activeTab === "created" && (
           <RecipeList
             recipes={createdRecipes}
             onEdit={setEditingRecipe}
             onDelete={setDeletingRecipe}
             emptyMessage="You haven't created any recipes yet. Head to the Home page and click 'Add Recipe'!"
           />
-        ) : (
+        )}
+
+        {activeTab === "favorites" && (
           <RecipeList
             recipes={favoritedRecipes}
             emptyMessage="You haven't favorited any recipes yet. Click the heart icon on any recipe card!"
           />
+        )}
+
+        {activeTab === "comments" && (
+          <>
+            {userComments.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sky-100 text-sky-600 dark:bg-sky-900/40">
+                  <FiMessageSquare size={22} />
+                </div>
+                <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  You haven&apos;t posted any comments yet. Open a recipe to
+                  share your thoughts or cooking tips!
+                </p>
+                <Link
+                  to="/"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-orange-700"
+                >
+                  Explore Recipes
+                  <FiArrowRight size={15} />
+                </Link>
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {userComments.map((item, idx) => (
+                  <li
+                    key={`${item.recipeId}-${item.id ?? item.timestamp ?? idx}`}
+                    className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-sm transition-colors hover:border-orange-400/70"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      {/* Ảnh nhỏ + tên công thức và thời gian đăng bình luận */}
+                      <div className="flex items-start gap-3">
+                        <Link
+                          to={`/recipes/${item.recipeId}`}
+                          className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[var(--border-color)] bg-orange-100 dark:bg-orange-950/40"
+                        >
+                          {item.recipeImage ? (
+                            <img
+                              src={item.recipeImage}
+                              alt={item.recipeTitle}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-full w-full items-center justify-center text-sm font-bold text-orange-600">
+                              {item.recipeTitle?.charAt(0)?.toUpperCase() ||
+                                "R"}
+                            </span>
+                          )}
+                        </Link>
+
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/recipes/${item.recipeId}`}
+                              className="font-semibold text-[var(--text-primary)] transition-colors hover:text-orange-600"
+                            >
+                              {item.recipeTitle}
+                            </Link>
+                            {item.recipeCategory && (
+                              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-800 dark:bg-orange-900/40 dark:text-orange-200">
+                                {item.recipeCategory}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+                            <FiClock size={12} />
+                            <span>{formatCommentDate(item.timestamp)}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Liên kết nhảy thẳng tới trang chi tiết món ăn */}
+                      <Link
+                        to={`/recipes/${item.recipeId}`}
+                        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-orange-600 hover:underline"
+                      >
+                        View Recipe
+                        <FiArrowRight size={13} />
+                      </Link>
+                    </div>
+
+                    {/* Nội dung bình luận đã đăng */}
+                    <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-[var(--bg-primary)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--text-primary)]">
+                      {item.text}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
 
