@@ -50,7 +50,7 @@ export const recipeApi = {
       return {
         data: localData,
         fromFallback: true,
-        error: "Mock API unavailable — showing locally saved recipes.",
+        error: "Demo / Offline Mode — your changes are saved locally in this browser.",
       };
     }
   },
