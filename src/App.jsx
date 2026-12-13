@@ -27,7 +27,7 @@ function AppShell() {
     <div className="flex min-h-screen flex-col bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors">
       <Navbar />
 
-      {/* w-full flex-1 giúp nội dung chiếm hết phần trống còn lại và đẩy Footer sát đáy màn hình */}
+      {/* Thẻ <main> ngữ nghĩa chứa nội dung trang hiện hành */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
         {/* Chỉ hiển thị banner cảnh báo vàng khi ứng dụng đang dùng dữ liệu dự phòng từ localStorage */}
         {apiNotice && (

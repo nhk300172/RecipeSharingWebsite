@@ -137,7 +137,7 @@ export function getSuggestedRecipes(
       );
       if (matchedSearch) {
         score += 6;
-        reason = `Matches "${matchedSearch}"`;
+        reason = "Recommended";
       }
     }
 

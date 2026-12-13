@@ -115,12 +115,10 @@ export default function RecipeSuggestions() {
                   </div>
                 )}
               </Link>
-
-              {/* Nhãn cho biết vì sao công thức này được gợi ý */}
+              Nhãn cho biết vì sao công thức này được gợi ý
               <span className="absolute left-2.5 top-2.5 max-w-[72%] truncate rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
                 {reason}
               </span>
-
               <FavoriteButton
                 recipeId={recipe.id}
                 variant="icon"
