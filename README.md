@@ -190,6 +190,13 @@ Client-side routes (`/recipes/:id`, `/meal-planner`, `/profile`, `/login`, `/reg
 
 ---
 
+## Documentation
+
+- [**System Architecture & ADRs**](./docs/ARCHITECTURE.md) — Layered component/context diagrams (Mermaid), dual-layer persistence sequence flow, ER data model, and engineering trade-offs.
+- [**Testing & QA Documentation**](./docs/TESTING.md) — Static verification gates, 18-case functional/edge-case test matrix, responsive/theme audit, and automated testing roadmap.
+
+---
+
 ## Author
 
 Built and maintained by **[Nguyễn Hoàng Khôi]** — [GitHub](https://github.com/nhk300172)
