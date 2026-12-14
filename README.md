@@ -192,4 +192,4 @@ Client-side routes (`/recipes/:id`, `/meal-planner`, `/profile`, `/login`, `/reg
 
 ## Author
 
-Built and maintained by **[Your Name]** — [GitHub](https://github.com/nhk300172)
+Built and maintained by **[Nguyễn Hoàng Khôi]** — [GitHub](https://github.com/nhk300172)
