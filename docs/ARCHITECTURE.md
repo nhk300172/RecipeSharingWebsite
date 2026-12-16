@@ -1,142 +1,155 @@
 # System Architecture — BiteBook
 
-This document outlines the front-end architecture, state management model, data persistence strategy, and key engineering trade-offs behind **BiteBook** (`https://bitebook-chi.vercel.app`).
+This document outlines the full-stack PERN architecture, monorepo structure, authentication and authorization model, relational database design, and key engineering trade-offs behind **BiteBook** ([`https://bitebook-chi.vercel.app`](https://bitebook-chi.vercel.app)).
 
 ---
 
 ## 1. High-Level Architecture
 
-BiteBook is a client-side Single-Page Application (SPA) built with **React**, **Vite**, **React Router**, and **Tailwind CSS**. The codebase separates concerns into four layers: **Route Views & UI Components**, **Global Context State**, **Services & Pure Utilities**, and **Dual-Layer Persistence**.
+BiteBook is a decoupled **Full-Stack PERN (PostgreSQL, Express, React, Node.js)** application organized as a single monorepo (`frontend/` + `backend/`). The system separates presentation, API orchestration, security middleware, and relational persistence across three cloud-hosted tiers:
 
 ```mermaid
 flowchart TB
-    User["User Browser (Desktop / Tablet / Mobile)"] --> Shell
+    User["User Browser (Desktop / Tablet / Mobile)"] --> Frontend
 
-    subgraph UI["Presentation Layer"]
-        Shell["AppShell (Navbar · Dismissible Offline Banner · Routes · Footer)"]
+    subgraph Vercel["Frontend Tier — Vercel (frontend/)"]
+        Frontend["React + Vite + Tailwind CSS SPA"]
         Pages["Pages: Home · RecipeDetail · MealPlanner · Profile · Login · Register"]
-        Comps["Feature Components: recipes/ · meal-planner/ · comments/ · profile/ · auth/ · common/"]
-        Shell --> Pages
-        Pages --> Comps
+        Ctx["Context API: ThemeContext · AuthContext · RecipeContext"]
+        ApiClient["src/services/api.js (Fetch Wrapper + Bearer JWT)"]
+        LocalPrefs["Browser localStorage (JWT Token · Theme · Search History)"]
+
+        Frontend --> Pages
+        Pages --> Ctx
+        Ctx --> ApiClient
+        Ctx --> LocalPrefs
     end
 
-    subgraph State["Global State Layer (React Context API)"]
-        ThemeCtx["ThemeContext (Light / Dark CSS Variables)"]
-        AuthCtx["AuthContext (Session · Users · Profile)"]
-        RecipeCtx["RecipeContext (Recipes · Favorites · Meal Plan · apiNotice)"]
+    subgraph Render["Backend API Tier — Render (backend/)"]
+        Express["Express.js Server (src/server.js · Multi-Origin CORS · /api/health)"]
+        AuthMW["Auth & RBAC Middleware (JWT Verification · Optional Auth · Owner/Admin Guards)"]
+        Routes["REST Routes: /api/auth · /api/recipes · /api/meal-plan"]
+        Controllers["Controllers & Input Validation (bcryptjs · jsonwebtoken)"]
+        Prisma["Prisma ORM Client (Singleton)"]
+
+        Express --> AuthMW
+        AuthMW --> Routes
+        Routes --> Controllers
+        Controllers --> Prisma
     end
 
-    subgraph Logic["Service & Utility Layer"]
-        ApiSvc["src/services/api.js (REST Wrapper + Offline Fallback)"]
-        Helpers["src/utils/ (authHelpers · validators · filter/sort · nutrition)"]
-        Seed["src/data/initialRecipes.js (Bundled Fallback Seed)"]
+    subgraph Neon["Database Tier — Neon Cloud"]
+        Postgres[("Neon Serverless PostgreSQL (neondb)")]
     end
 
-    subgraph Storage["Dual-Layer Persistence"]
-        JsonSrv["json-server (Local Dev: db.json on :3001)"]
-        LocalStore["Browser localStorage (Offline Fallback & User Scoped State)"]
-    end
-
-    Pages --> ThemeCtx
-    Pages --> AuthCtx
-    Pages --> RecipeCtx
-
-    ThemeCtx --> LocalStore
-    AuthCtx --> Helpers
-    AuthCtx --> LocalStore
-    RecipeCtx --> ApiSvc
-    RecipeCtx --> Helpers
-
-    ApiSvc -->|"Primary (Local Dev)"| JsonSrv
-    ApiSvc -->|"Fallback (Vercel / Offline)"| LocalStore
-    Seed -.->|"Initial seed if empty"| ApiSvc
+    ApiClient -->|"HTTPS JSON + Authorization: Bearer JWT"| Express
+    Prisma -->|"SSL Pooled Connection (DATABASE_URL)"| Postgres
 ```
 
 ---
 
-## 2. Context Hierarchy & Dependency Order
+## 2. Frontend Context Hierarchy & Access Control
 
-In `src/App.jsx`, global providers are nested intentionally to avoid circular dependencies and guarantee synchronous access to user identity across data operations:
+In `frontend/src/App.jsx`, global providers are nested intentionally to avoid circular dependencies and guarantee consistent access to authentication state across data-fetching and mutation hooks:
 
 ```text
 ThemeProvider                # Independent UI theme state (Light/Dark + CSS variables)
- └── AuthProvider            # Active user session, account registry, profile updates
-      └── RecipeProvider     # Consumes auth state for ownership, per-user favorites & meal plan
-           └── BrowserRouter # Client-side routing (react-router-dom)
-                └── AppShell # Shared layout shell + dismissible offline banner
+ └── AuthProvider            # Active JWT session, /api/auth/me hydration, login/register/profile updates
+      └── RecipeProvider     # Consumes auth state to load recipes, user ratings, favorites & meal plans
+           └── BrowserRouter # Client-side routing (react-router-dom + vercel.json rewrites)
+                └── AppShell # Shared layout shell (Navbar · API Status/Error Banner · Routes · Footer)
 ```
 
 ### Route Map & Access Control
 
-| Route           | Page Component     | Access Level | Notes                                                                                                    |
-| :-------------- | :----------------- | :----------- | :------------------------------------------------------------------------------------------------------- |
-| `/`             | `HomePage`         | Public       | Catalog, multi-criteria search/filter/sort, personalized suggestions, recipe creation modal              |
-| `/recipes/:id`  | `RecipeDetailPage` | Public       | Full instructions, Per-Serving/Total nutrition, 5-star ratings, comments, social share, invalid-ID guard |
-| `/meal-planner` | `MealPlannerPage`  | Auth Guarded | Prompts guests to sign in; 7-day drag-and-drop weekly schedule + live macro totals                       |
-| `/profile`      | `ProfilePage`      | Auth Guarded | Profile editor, dietary tags, 3 clickable stat cards, 3 tabs (`Created`, `Favorited`, `My Comments`)     |
-| `/login`        | `LoginPage`        | Public       | Validated email/password login form                                                                      |
-| `/register`     | `RegisterPage`     | Public       | Account creation with email uniqueness and 8+ character password validation                              |
+| Route           | Page Component     | Access Level              | Notes                                                                                                                            |
+| :-------------- | :----------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------- |
+| `/`             | `HomePage`         | Public (Enhanced if Auth) | Recipe catalog, multi-criteria search/filter/sort, personalized suggestions, recipe creation modal                               |
+| `/recipes/:id`  | `RecipeDetailPage` | Public (Enhanced if Auth) | Full instructions, Per-Serving/Total nutrition, persistent 5-star `userRating`, comments with Owner/Admin delete, social share   |
+| `/meal-planner` | `MealPlannerPage`  | Auth Guarded              | Redirects guests to `/login` with return path; 7-day drag-and-drop weekly schedule persisted in PostgreSQL + live macro totals   |
+| `/profile`      | `ProfilePage`      | Auth Guarded              | Profile & dietary preference editor (`PUT /api/auth/me`), clickable activity stats, tabs (`Created`, `Favorited`, `My Comments`) |
+| `/login`        | `LoginPage`        | Public                    | Validated email/password login form with show/hide password toggle and post-login redirect                                       |
+| `/register`     | `RegisterPage`     | Public                    | Account registration with email uniqueness check, 8+ char password validation, show/hide toggle, and avatar preview              |
 
-Role authorization is centralized in `src/utils/authHelpers.js`:
+### Defense-in-Depth Authorization (RBAC)
 
-- `isRecipeOwner(recipe, user)` restricts recipe edits and deletions to the creator.
-- `isAdmin(user)` grants global moderation permissions to the built-in administrator account (`admin@recipeshare.com`).
+Authorization is enforced at **both layers**:
+
+1. **Frontend UX Guards (`frontend/src/utils/authHelpers.js` & components):**
+   - `isRecipeOwner(recipe, user)` and `canDeleteComment(comment, user)` toggle edit/delete controls cleanly in the UI.
+   - `isAdmin(user)` unlocks global moderation controls for users with `role === "ADMIN"`.
+   - Unauthenticated interactions (Add Recipe, Favorite, Rate, Comment, Meal Planner) redirect to `/login` with `location.state.from` so users return smoothly after signing in.
+2. **Backend Security Enforcement (`backend/src/middleware/` & controllers):**
+   - Every protected endpoint verifies the `Authorization: Bearer <token>` header via `jsonwebtoken`.
+   - `PUT/DELETE /api/recipes/:id` and `DELETE /api/recipes/:id/comments/:commentId` independently verify record ownership or `ADMIN` role against PostgreSQL before mutating data, returning `401 Unauthorized` or `403 Forbidden` on violations.
 
 ---
 
-## 3. Dual-Layer Persistence Strategy
+## 3. Authenticated Request & Persistence Flow
 
-Because static hosting platforms such as Vercel do not execute a local `json-server` process, `src/services/api.js` implements an automatic two-tier persistence flow so the live demo remains 100% functional without a remote backend.
+All domain mutations follow a strict RESTful pipeline from client validation through JWT verification to ACID PostgreSQL persistence:
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant Form as RecipeForm
+    participant UI as React Component (Form / Stars / Comments)
     participant Ctx as RecipeContext
-    participant Api as src/services/api.js
-    participant Server as json-server (db.json)
-    participant LS as Browser localStorage
+    participant Api as frontend/src/services/api.js
+    participant Express as Render Express API + CORS
+    participant MW as Auth & RBAC Middleware
+    participant Prisma as Prisma ORM
+    participant DB as Neon PostgreSQL
 
-    User->>Form: Submit recipe (create / edit / comment / rate)
-    Form->>Form: Client-side validation (required fields, numbers > 0, URL)
-    Form->>Ctx: Dispatch mutation (e.g. addRecipe)
-    Ctx->>Api: Call REST wrapper
+    User->>UI: Trigger mutation (create/edit recipe, rate, comment, delete)
+    UI->>UI: Client-side validation (required fields, length limits, positive numbers)
+    UI->>Ctx: Invoke context action
+    Ctx->>Api: Send HTTPS request with Bearer JWT
+    Api->>Express: HTTP Request (POST / PUT / DELETE)
+    Express->>Express: Validate Origin against CLIENT_URL allowlist
+    Express->>MW: Verify JWT signature & attach req.user
 
-    Api->>Server: HTTP Request (GET / POST / PATCH / DELETE)
-    alt Local Development (json-server reachable)
-        Server-->>Api: 2xx JSON response
-        Api->>LS: Mirror latest recipes to localStorage cache
-        Api-->>Ctx: Return updated data (apiNotice = "")
-    else Production on Vercel / Offline (Network error)
-        Server--xApi: Connection refused / unreachable
-        Api->>LS: Seed from initialRecipes.js (if empty) & apply mutation locally
-        Api-->>Ctx: Return updated data + apiNotice ("Demo / Offline Mode...")
+    alt Invalid / Missing Token or Unauthorized Role
+        MW-->>Api: 401 Unauthorized / 403 Forbidden
+        Api-->>UI: Display inline error or redirect to /login
+    else Authorized Request
+        MW->>Prisma: Execute relational query / transaction
+        Prisma->>DB: SQL INSERT / UPDATE / DELETE
+        DB-->>Prisma: Committed row(s) & recalculated aggregates
+        Prisma-->>Express: Normalized JSON payload
+        Express-->>Api: 200 OK / 201 Created
+        Api-->>Ctx: Sync state cleanly across pages
+        Ctx-->>User: Re-render updated UI immediately
     end
-
-    Ctx-->>User: Re-render UI & show dismissible status banner (if offline)
 ```
 
 ---
 
-## 4. Data Model
+## 4. Relational Data Model
 
-### Logical Entity Relationship Diagram
+### Logical Entity Relationship Diagram (Prisma + PostgreSQL)
 
 ```mermaid
 erDiagram
-    USER ||--o{ RECIPE : "creates"
-    USER ||--o{ COMMENT : "posts"
-    USER ||--o{ MEAL_PLAN_SLOT : "schedules"
-    RECIPE ||--|| NUTRITION_INFO : "has_per_serving"
+    USER ||--o{ RECIPE : "authors"
+    USER ||--o{ COMMENT : "writes"
+    USER ||--o{ RATING : "submits"
+    USER ||--o{ FAVORITE : "bookmarks"
+    USER ||--o{ MEAL_PLAN_ITEM : "schedules"
+
     RECIPE ||--o{ COMMENT : "receives"
-    RECIPE ||--o{ MEAL_PLAN_SLOT : "included_in"
+    RECIPE ||--o{ RATING : "scored_by"
+    RECIPE ||--o{ FAVORITE : "bookmarked_in"
+    RECIPE ||--o{ MEAL_PLAN_ITEM : "assigned_to"
 
     USER {
-        string email PK
+        string id PK
+        string email UK
         string username
+        string passwordHash
         string role
         string avatarUrl
         string dietaryPreferences
+        datetime createdAt
     }
 
     RECIPE {
@@ -144,75 +157,96 @@ erDiagram
         string title
         string description
         string category
-        number cookingTime
-        number servings
-        number rating
-        number ratingsCount
+        string[] ingredients
+        string[] instructions
+        string[] dietaryTags
+        int cookingTime
+        int servings
+        int calories
+        int protein
+        int fat
+        int carbs
         string image
-        string author
-        string authorEmail FK
+        string authorId FK
         datetime createdAt
-    }
-
-    NUTRITION_INFO {
-        number calories
-        number protein
-        number fat
-        number carbs
+        datetime updatedAt
     }
 
     COMMENT {
         string id PK
-        string username
-        string authorEmail FK
         string text
-        datetime timestamp
+        string userId FK
+        string recipeId FK
+        datetime createdAt
     }
 
-    MEAL_PLAN_SLOT {
-        string dayOfWeek PK
-        number orderIndex
+    RATING {
+        string id PK
+        int value
+        string userId FK
+        string recipeId FK
+        datetime updatedAt
+    }
+
+    FAVORITE {
+        string id PK
+        string userId FK
+        string recipeId FK
+        datetime createdAt
+    }
+
+    MEAL_PLAN_ITEM {
+        string id PK
+        string dayOfWeek
+        int orderIndex
+        string userId FK
         string recipeId FK
     }
 ```
 
-### Physical Storage Layout
+### Persistence Boundaries
 
-1. **Mock REST Database (`db.json`):** Stores a normalized `recipes` array (10 pre-seeded dishes). `nutritionalInfo` (always normalized **per serving**) and `comments[]` are embedded directly inside each recipe document to avoid multi-request waterfalls.
-2. **Browser `localStorage` Keys:**
-   - **Recipe cache & fallback:** Mirrors `recipes[]` from `db.json` or `src/data/initialRecipes.js`.
-   - **Authentication & profile:** Stores active session user and registered account list.
-   - **Per-user personalization:** Scopes favorites, 7-day meal schedules, and recent search queries cleanly so multiple accounts tested in the same browser stay isolated.
-   - **UI preferences:** Persists `light` / `dark` theme state across reloads.
+1. **Neon PostgreSQL (Source of Truth):**
+   - Managed via versioned Prisma migrations (`backend/prisma/migrations/`) and an idempotent seeder (`backend/prisma/seed.js`) that initializes demo/admin accounts and 10 curated starter recipes.
+   - Unique constraints on `(userId, recipeId)` for both `Favorite` and `Rating` guarantee one bookmark and one updatable 1–5 star score per user per recipe, keeping `rating` (average), `ratingsCount`, and `userRating` accurate across reloads and devices.
+   - Nutritional values are normalized **per serving** in the database and dynamically multiplied on the client when toggling **Total vs. Per-Serving** or aggregating weekly Meal Planner macros.
+2. **Browser `localStorage` (Client-Only Lightweight State):**
+   - Stores only the signed JWT session token, Light/Dark theme preference, and local recent search queries for personalized home recommendations. No application records or passwords are stored locally.
 
 ---
 
 ## 5. Key Architecture Decisions & Trade-offs (ADRs)
 
-### ADR-01: React Context API over External State Libraries
+### ADR-01: Monorepo (`frontend/` + `backend/`) with Independent Cloud Deployments
 
-- **Decision:** Split global state across three focused React contexts (`ThemeContext`, `AuthContext`, `RecipeContext`) rather than introducing Redux Toolkit or Zustand.
-- **Rationale:** Zero extra dependency overhead, straightforward provider hierarchy, and sufficient performance for an interactive catalog of dozens to hundreds of recipes.
-- **Trade-off:** If the dataset scales to thousands of live-updated items with high-frequency partial updates, migrating server state to TanStack Query would reduce unnecessary context re-renders.
+- **Decision:** Structure the repository into isolated `frontend/` and `backend/` workspaces deployed separately to **Vercel** (Static SPA) and **Render** (Node Web Service), sharing a managed **Neon PostgreSQL** database.
+- **Rationale:** Keeps frontend and backend changes atomic in a single Git history while leveraging each platform's strengths—Vercel's edge CDN for React/Vite assets and Render's Node runtime for Express + Prisma. Setting root directories (`frontend` on Vercel, `backend` on Render) prevents unnecessary rebuilds when only one side changes.
+- **Trade-off:** Render's Free tier spins down idle containers after 15 minutes, introducing a 30–50 second cold-start delay on the first request after inactivity. Moving to an always-on tier or scheduled keep-alive eliminates this without code changes.
 
-### ADR-02: Dual-Layer `json-server` + `localStorage` Fallback
+### ADR-02: Prisma ORM + Neon PostgreSQL over Mock `json-server` / `localStorage`
 
-- **Decision:** Keep `json-server` for local REST development while automatically failing over to `localStorage` in static production builds.
-- **Rationale:** Enables zero-cost deployment on Vercel with zero cold-start latency and full interactive CRUD/Meal Planner testing directly from the live demo link.
-- **Trade-off:** Data created in production is scoped to the visitor's local browser and is not shared across devices. Replacing `src/services/api.js` with Supabase or a Node.js + PostgreSQL API is isolated to a single service module.
+- **Decision:** Migrate all domain data from a local `json-server` file and browser `localStorage` fallback to a relational PostgreSQL schema accessed through Prisma ORM.
+- **Rationale:** Guarantees cross-device persistence, referential integrity (cascading deletes when a recipe is removed), schema-safe migrations (`prisma migrate deploy` in Render's build pipeline), and real multi-user concurrency.
+- **Trade-off:** Adds a build-time code-generation step (`prisma generate`) and requires managed environment secrets (`DATABASE_URL`, `JWT_SECRET`) across local and cloud environments.
 
-### ADR-03: Computed `My Comments` Aggregation via `flatMap`
+### ADR-03: Stateless JWT Authentication + `bcryptjs` Password Hashing
 
-- **Decision:** Compute the user's comment history dynamically on `ProfilePage` by scanning `recipes[].comments` with `Array.prototype.flatMap()`, enriching each comment with `recipeId`, `recipeTitle`, `recipeCategory`, and `recipeImage`.
-- **Rationale:** Eliminates duplicate comment storage and prevents stale references when a recipe is edited or deleted.
-- **Trade-off:** Linear `O(R * C)` scan on render, which is instantaneous at current scale; a future relational backend would serve this via an indexed `GET /users/:id/comments` endpoint.
+- **Decision:** Authenticate users with `bcryptjs`-hashed passwords and signed JWT Bearer tokens (`jsonwebtoken`), using separate `JWT_SECRET` values per environment (local vs. Render production).
+- **Rationale:** Keeps the Express API stateless and horizontally scalable, avoids cross-site cookie complications across distinct `.vercel.app` and `.onrender.com` domains, and isolates local development tokens from production sessions.
+- **Trade-off:** Storing access tokens in `localStorage` is simpler for cross-origin SPAs than cross-domain `HttpOnly` cookies, though migrating to short-lived tokens with `HttpOnly` refresh cookies on a shared custom domain is a natural future hardening step.
 
-### ADR-04: CSS Custom Properties + Tailwind CSS for Theming
+### ADR-04: Multi-Origin CORS Allowlist with Trailing-Slash Normalization
 
-- **Decision:** Pair Tailwind utility classes with root CSS variables (`--bg-primary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-color`).
-- **Rationale:** Centralizes Light/Dark color tokens so surfaces, borders, and typography stay visually consistent across every page and modal with smooth transitions.
+- **Decision:** Parse a comma-separated `CLIENT_URL` environment variable in `backend/src/server.js`, trim whitespace, and strip trailing slashes before validating incoming `Origin` headers.
+- **Rationale:** Prevents common production CORS misconfigurations (such as trailing `/` mismatches) while allowing both the live Vercel frontend (`https://bitebook-chi.vercel.app`) and local Vite development (`http://localhost:5173`) to communicate with the API simultaneously.
 
-### ADR-05: SPA Rewrite Configuration on Vercel
+### ADR-05: React Context API over External State Libraries
 
-- **Decision:** Include `vercel.json` rewriting all incoming paths (`/(.*)`) to `/index.html`.
-- **Rationale:** Ensures deep links (`/recipes/1`, `/meal-planner`, `/profile`) and browser refreshes (`F5`) resolve cleanly through React Router without `404` errors.
+- **Decision:** Partition client state across three focused React contexts (`ThemeContext`, `AuthContext`, `RecipeContext`) rather than adding Redux Toolkit or Zustand.
+- **Rationale:** Keeps bundle size lean, avoids boilerplate, and maps cleanly onto the app's three distinct domains (appearance, identity, recipe/planner data).
+- **Trade-off:** At significantly larger catalog sizes with paginated feeds and frequent background refreshes, adopting TanStack Query for server-state caching and invalidation would reduce manual state syncing.
+
+### ADR-06: CSS Custom Properties + Tailwind CSS & Vercel SPA Rewrites
+
+- **Decision:** Combine Tailwind utility classes with root CSS custom properties (`--bg-primary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-color`) and ship `frontend/vercel.json` rewriting `/(.*)` to `/index.html`.
+- **Rationale:** Ensures cohesive Light/Dark theming across every view and modal, while guaranteeing direct deep links (`/recipes/:id`, `/meal-planner`, `/profile`) and full page refreshes (`F5`) resolve cleanly without `404` errors on Vercel.
