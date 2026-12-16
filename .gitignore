@@ -7,10 +7,17 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & Build outputs
 node_modules
 dist
 dist-ssr
+coverage
 *.local
+
+# Environment variables (keep .env.example as template)
+.env
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*

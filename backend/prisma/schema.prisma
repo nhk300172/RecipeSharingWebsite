@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  name               String
+  email              String         @unique
+  passwordHash       String
+  role               Role           @default(USER)
+  avatar             String?
+  dietaryPreferences String[]       @default([]) // <-- Thêm dòng này
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  recipes            Recipe[]
+  comments           Comment[]
+  ratings            Rating[]
+  favorites          Favorite[]
+  mealPlans          MealPlanItem[]
+}
+
+model Recipe {
+  id          String         @id @default(cuid())
+  title       String
+  description String
+  category    String
+  dietaryTags String[]       @default([]) // <-- Thêm dòng này
+  prepTime    Int            @default(0)
+  cookTime    Int            @default(0)
+  servings    Int            @default(1)
+  image       String?
+  ingredients Json
+  steps       String[]
+  calories    Int            @default(0)
+  protein     Float          @default(0)
+  carbs       Float          @default(0)
+  fat         Float          @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  authorId    String
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  comments    Comment[]
+  ratings     Rating[]
+  favorites   Favorite[]
+  mealPlans   MealPlanItem[]
+
+  @@index([category])
+  @@index([authorId])
+}
+
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@index([userId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  value     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+}
+
+model Favorite {
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, recipeId])
+}
+
+model MealPlanItem {
+  id        String   @id @default(cuid())
+  dayOfWeek String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek])
+}
