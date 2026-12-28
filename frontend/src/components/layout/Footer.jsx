@@ -11,7 +11,7 @@ export default function Footer() {
   return (
     <footer className="mt-12 border-t border-[var(--border-color)] bg-[var(--bg-surface)] transition-colors">
       {/* Dùng max-w-6xl để thẳng hàng mép trái/phải với thanh Navbar */}
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-sm sm:flex-row sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-sm sm:flex-row sm:px-6 lg:px-8">
         {/* Khối thương hiệu: Logo + BiteBook + Bản quyền */}
         <div className="flex flex-col items-center gap-1 sm:items-start">
           <Link
