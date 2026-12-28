@@ -5,7 +5,8 @@
   <p>
     A full-stack PERN (PostgreSQL, Express, React, Node.js) web application for discovering, creating,
     and organizing recipes, featuring JWT authentication, role-based access control, persistent ratings
-    and comments, automatic nutrition tracking, and an interactive 7-day drag-and-drop meal planner.
+    and comments, automatic nutrition tracking, an interactive 7-day drag-and-drop meal planner, and
+    an automated GitHub Actions CI/CD pipeline.
   </p>
 
   <p>
@@ -19,9 +20,20 @@
     &nbsp;&middot;&nbsp;
     <a href="#key-features">Features</a>
     &nbsp;&middot;&nbsp;
+    <a href="#cicd-pipeline">CI/CD</a>
+    &nbsp;&middot;&nbsp;
     <a href="#getting-started">Getting Started</a>
     &nbsp;&middot;&nbsp;
     <a href="#demo-credentials">Demo Credentials</a>
+  </p>
+
+  <p>
+    <a href="https://github.com/nhk300172/RecipeSharingWebsite/actions/workflows/ci.yml" target="_blank">
+      <img src="https://github.com/nhk300172/RecipeSharingWebsite/actions/workflows/ci.yml/badge.svg" alt="BiteBook Full-Stack CI" />
+    </a>
+    <a href="https://github.com/nhk300172/RecipeSharingWebsite/actions/workflows/cd.yml" target="_blank">
+      <img src="https://github.com/nhk300172/RecipeSharingWebsite/actions/workflows/cd.yml/badge.svg" alt="BiteBook Backend CD" />
+    </a>
   </p>
 
   <p>
@@ -31,6 +43,7 @@
     <img src="https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js & Express" />
     <img src="https://img.shields.io/badge/Prisma-ORM-2D3748?style=flat-square&logo=prisma&logoColor=white" alt="Prisma" />
     <img src="https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat-square&logo=github-actions&logoColor=white" alt="GitHub Actions CI/CD" />
     <img src="https://img.shields.io/badge/Vercel-Frontend-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel" />
     <img src="https://img.shields.io/badge/Render-Backend-46E3B7?style=flat-square&logo=render&logoColor=black" alt="Render" />
   </p>
@@ -40,7 +53,7 @@
 
 ## Overview
 
-**BiteBook** is a full-stack recipe management and meal planning platform structured as a clean monorepo (`frontend/` + `backend/`). Powered by **React, Vite, and Tailwind CSS** on the client and **Node.js, Express, Prisma ORM, and Neon PostgreSQL** on the server, it delivers real database persistence, **JWT authentication** with `bcryptjs` password hashing, and server-enforced **owner/admin authorization** across recipes, ratings, comments, favorites, and weekly meal plans.
+**BiteBook** is a full-stack recipe management and meal planning platform structured as a clean monorepo (`frontend/` + `backend/`). Powered by **React, Vite, and Tailwind CSS** on the client and **Node.js, Express, Prisma ORM, and Neon PostgreSQL** on the server, it delivers real database persistence, **JWT authentication** with `bcryptjs` password hashing, server-enforced **owner/admin authorization**, and an end-to-end **GitHub Actions CI/CD workflow** with protected `main` branch merges.
 
 > **Live Demo Note:** The backend API is hosted on Render's Free tier and automatically spins down after 15 minutes of inactivity. The very first request after an idle period may take **30–50 seconds** to wake up the server before responding normally.
 
@@ -65,7 +78,7 @@
 - **JWT Authentication & Role-Based Authorization:** Secure account registration and login with `bcryptjs` password hashing, signed JWT Bearer tokens, show/hide password toggles, and server-side owner/admin checks for editing or deleting recipes and comments.
 - **Persistent Favorites, 5-Star Ratings & Comments:** Bookmark favorite dishes, submit or update clickable 5-star ratings with persisted individual user scores (`userRating`) and automatic averages, post comments with a live 500-character counter, and delete comments (restricted to comment owners and admins).
 - **User Profile & Activity Hub (`/profile`):** Update profile information and dietary preferences, view clickable activity stats, and switch across **Created Recipes**, **Favorited Recipes**, and **My Comments**.
-- **Light/Dark Theme & Mobile-First Layout:** Smooth CSS-variable theme switching persisted in `localStorage` and responsive layouts tested across mobile (`375px`), tablet (`768px`), and desktop (`1280px`) viewports.
+- **Light/Dark Theme & Mobile-First Layout:** Smooth CSS-variable theme switching persisted in `localStorage`, aligned `max-w-7xl` responsive layout containers across Navbar/Content/Footer, custom-styled `<select>` dropdown indicators for both themes, and responsive layouts tested across mobile (`375px`), tablet (`768px`), and desktop (`1280px`) viewports.
 
 ---
 
@@ -78,16 +91,22 @@
 | **Backend API**      | Node.js, Express.js, CORS (multi-origin configuration), `dotenv`                                 |
 | **Database & ORM**   | Neon PostgreSQL, Prisma ORM (schema migrations & seeding)                                        |
 | **Auth & Security**  | JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, Owner/Admin RBAC middleware                        |
+| **CI/CD & DevOps**   | GitHub Actions (`ci.yml`, `cd.yml`), Branch Protection Rules, Render Deploy Hook, Vercel Git CI  |
 | **Deployment**       | Vercel (Frontend SPA with `vercel.json` rewrites), Render (Express API), Neon (Cloud PostgreSQL) |
 
 ---
 
 ## Architecture & Project Structure
 
-BiteBook uses a separated **monorepo architecture** so the React frontend and Express backend can be developed, built, and deployed independently:
+BiteBook uses a separated **monorepo architecture** so the React frontend, Express backend, and CI/CD workflows can be developed, verified, and deployed cleanly:
 
 ```text
 RecipeSharingWebsite/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                # Full-Stack CI (Frontend Lint/Build & Backend Prisma/Syntax Check)
+│       └── cd.yml                # Backend CD (Neon Prisma Migrate Deploy & Render Deploy Hook)
+│
 ├── frontend/                     # React + Vite + Tailwind CSS client (Deployed on Vercel)
 │   ├── public/
 │   │   └── logo.png              # Brand logo & browser favicon
@@ -104,7 +123,8 @@ RecipeSharingWebsite/
 │   │   ├── context/              # AuthContext, ThemeContext, RecipeContext
 │   │   ├── pages/                # HomePage, RecipeDetailPage, MealPlannerPage, ProfilePage, LoginPage, RegisterPage
 │   │   ├── services/             # api.js (REST API client with Bearer JWT attachment)
-│   │   └── utils/                # Form validators, auth helpers, nutrition & filter utilities
+│   │   ├── utils/                # Form validators, auth helpers, nutrition & filter utilities
+│   │   └── index.css             # Global Tailwind styles, CSS variables & theme-aware form controls
 │   ├── .env.example              # Frontend environment template (VITE_API_URL)
 │   ├── vercel.json               # SPA client-side routing rewrite rules
 │   └── package.json
@@ -150,11 +170,25 @@ Base URL (Production): `https://recipesharingwebsite-49w4.onrender.com/api`
 
 ---
 
+## CI/CD Pipeline
+
+BiteBook enforces a protected **Pull Request -> Automated CI -> Automated CD** workflow on the `main` branch:
+
+1. **Branch Protection (`main`):** Direct pushes to `main` are restricted. Every change must go through a Pull Request and pass both required status checks before merging.
+2. **Continuous Integration (`.github/workflows/ci.yml`):** Triggered automatically on every Pull Request to `main` and push to `main` / `ci/**`, running two parallel jobs on Node.js 20:
+   - **`Frontend CI (Lint & Build)`:** Runs `npm ci`, `npm run lint` (ESLint), and `npm run build` (Vite production bundle verification).
+   - **`Backend CI (Prisma & Syntax Check)`:** Runs `npm ci`, `npx prisma validate`, `npx prisma generate`, and `node --check src/server.js`.
+3. **Continuous Deployment:**
+   - **Frontend (Vercel):** Automatically creates Preview deployments for every Pull Request and deploys to Production when merged into `main`.
+   - **Backend (`.github/workflows/cd.yml`):** Render's native Auto-Deploy is disabled so deployments are strictly gated by CI. When `BiteBook Full-Stack CI` succeeds on `main` (or via manual `workflow_dispatch`), GitHub Actions automatically runs `npx prisma migrate deploy` against Neon PostgreSQL (`PRODUCTION_DATABASE_URL`) and triggers Render via a secured webhook (`BACKEND_DEPLOY_HOOK_URL`).
+
+---
+
 ## Getting Started
 
 ### Prerequisites
 
-- **Node.js** `v18+` and **npm**
+- **Node.js** `v18+` (`v20` recommended, matching GitHub Actions CI) and **npm**
 - A **PostgreSQL** database (local PostgreSQL instance or a free [Neon](https://neon.tech) database)
 
 ### 1. Clone the Repository
@@ -234,11 +268,11 @@ Register a brand-new account via `/register`, or log in with the seeded accounts
 
 ## Deployment
 
-| Service      | Platform                                                 | Root Directory | Key Configuration                                                                                           |
-| :----------- | :------------------------------------------------------- | :------------- | :---------------------------------------------------------------------------------------------------------- |
-| **Frontend** | [Vercel](https://bitebook-chi.vercel.app)                | `frontend`     | Framework: `Vite`, Env: `VITE_API_URL`, SPA fallback via `frontend/vercel.json`                             |
-| **Backend**  | [Render](https://recipesharingwebsite-49w4.onrender.com) | `backend`      | Build: `npm install --include=dev && npm run build`, Start: `npm start`, Multi-origin CORS via `CLIENT_URL` |
-| **Database** | Neon PostgreSQL                                          | —              | Managed serverless PostgreSQL connected via `DATABASE_URL`                                                  |
+| Service      | Platform                                                 | Root Directory | Key Configuration                                                                                                                                 |
+| :----------- | :------------------------------------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Frontend** | [Vercel](https://bitebook-chi.vercel.app)                | `frontend`     | Framework: `Vite`, Env: `VITE_API_URL`, SPA fallback via `frontend/vercel.json`, Preview & Production auto-deploy on PR/merge                     |
+| **Backend**  | [Render](https://recipesharingwebsite-49w4.onrender.com) | `backend`      | Build: `npm install --include=dev && npm run build`, Start: `npm start`, Auto-Deploy `Off` (triggered by GitHub Actions `cd.yml` via Deploy Hook) |
+| **Database** | Neon PostgreSQL                                          | —              | Managed serverless PostgreSQL connected via `DATABASE_URL`; schema migrations applied automatically via `cd.yml`                                  |
 
 ---
 
@@ -246,15 +280,15 @@ Register a brand-new account via `/register`, or log in with the seeded accounts
 
 - Direct recipe and avatar image uploads using **Cloudinary** or **AWS S3** instead of external URLs.
 - Short-lived access tokens paired with **HttpOnly cookie refresh tokens** for hardened session management.
-- Automated testing suite using **Vitest + React Testing Library** (Frontend) and **Supertest** (Backend API integration tests) integrated into a GitHub Actions CI pipeline.
+- Expand the existing GitHub Actions CI pipeline with automated unit and API integration tests using **Vitest + React Testing Library** (Frontend) and **Supertest** (Backend).
 - Printable grocery shopping list generator aggregated automatically from the 7-day Meal Planner.
 
 ---
 
 ## Documentation
 
-- [**System Architecture & ADRs**](./docs/ARCHITECTURE.md) — Architecture diagrams, data flow, ER model, and engineering trade-offs.
-- [**Testing & QA Documentation**](./docs/TESTING.md) — Verification gates, functional/edge-case test matrix, and responsive/theme audit.
+- [**System Architecture & ADRs**](./docs/ARCHITECTURE.md) — Architecture diagrams, data flow, ER model, CI/CD workflow design, and engineering trade-offs.
+- [**Testing & QA Documentation**](./docs/TESTING.md) — Automated CI verification gates, functional/edge-case test matrix, and responsive/theme audit.
 
 ---
 
