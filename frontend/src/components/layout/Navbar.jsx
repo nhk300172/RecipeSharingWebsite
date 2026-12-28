@@ -37,7 +37,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-color)] bg-[var(--bg-surface)] transition-colors">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         {/* Logo thương hiệu bấm vào quay về trang chủ */}
         {/* Logo kết hợp icon + tên thương hiệu (bo góc nhẹ nền trắng giúp rõ nét ở cả Dark Mode) */}
         <Link
