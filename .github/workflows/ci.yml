@@ -1,50 +1,76 @@
+# Tên hiển thị của workflow trong tab Actions trên GitHub.
+# LƯU Ý: Không đổi tên này vì file cd.yml đang lắng nghe chính xác tên "BiteBook Full-Stack CI".
 name: BiteBook Full-Stack CI
 
+# Điều kiện kích hoạt (Trigger): CI sẽ tự động chạy khi xảy ra 1 trong 2 sự kiện sau
 on:
   push:
+    # Chạy khi có commit mới đẩy lên nhánh main hoặc bất kỳ nhánh nào bắt đầu bằng "ci/"
     branches: [main, "ci/**"]
   pull_request:
+    # Chạy mỗi khi mở hoặc cập nhật Pull Request nhắm vào nhánh main (dùng để kiểm tra trước khi merge)
     branches: [main]
 
+# Danh sách các tác vụ (jobs) — mặc định GitHub sẽ chạy song song frontend-ci và backend-ci cho nhanh
 jobs:
+  # ==============================================================================
+  # JOB 1: KIỂM TRA PHẦN FRONTEND (REACT + VITE)
+  # ==============================================================================
   frontend-ci:
+    # Tên hiển thị của job. LƯU Ý: Phải khớp chính xác với tên check đã khóa trong Branch Protection.
     name: Frontend CI (Lint & Build)
+    # Máy ảo (runner) miễn phí do GitHub cung cấp để chạy kiểm tra (hệ điều hành Ubuntu mới nhất)
     runs-on: ubuntu-latest
     defaults:
       run:
+        # Đặt thư mục làm việc mặc định cho mọi lệnh "run" bên dưới là thư mục frontend/
         working-directory: frontend
 
     steps:
+      # Bước 1: Tải toàn bộ mã nguồn của repository về máy ảo GitHub
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Bước 2: Cài đặt Node.js phiên bản 20 và bật bộ nhớ đệm (cache) cho thư viện npm
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+          # Dùng file package-lock.json trong frontend/ làm khóa cache để lần chạy sau cài thư viện nhanh hơn
           cache-dependency-path: frontend/package-lock.json
 
+      # Bước 3: Cài thư viện chuẩn theo package-lock.json
+      # Dùng "npm ci" thay vì "npm install" vì chạy nhanh hơn và đảm bảo phiên bản thư viện giống hệt nhau
       - name: Install dependencies
         run: npm ci
 
+      # Bước 4: Chạy ESLint kiểm tra lỗi cú pháp, biến thừa hoặc sai quy tắc React Hooks
       - name: Run ESLint
         run: npm run lint
 
+      # Bước 5: Chạy đóng gói bản production (Vite build) để chắc chắn không lỗi import/bundle khi lên Vercel
       - name: Verify Production Build
         run: npm run build
 
+  # ==============================================================================
+  # JOB 2: KIỂM TRA PHẦN BACKEND (NODE.JS + PRISMA ORM)
+  # ==============================================================================
   backend-ci:
+    # Tên hiển thị của job. LƯU Ý: Phải khớp chính xác với tên check đã khóa trong Branch Protection.
     name: Backend CI (Prisma & Syntax Check)
     runs-on: ubuntu-latest
     defaults:
       run:
+        # Đặt thư mục làm việc mặc định là thư mục backend/
         working-directory: backend
 
     steps:
+      # Bước 1: Tải mã nguồn về máy ảo
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Bước 2: Cài Node.js 20 và cache theo file lock của backend
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -52,18 +78,24 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
+      # Bước 3: Cài chính xác các thư viện backend từ backend/package-lock.json
       - name: Install dependencies
         run: npm ci
 
+      # Bước 4: Kiểm tra tính hợp lệ của file backend/prisma/schema.prisma (sai quan hệ/kiểu dữ liệu sẽ báo đỏ)
       - name: Validate Prisma Schema
         env:
+          # Biến DATABASE_URL giả lập đúng định dạng PostgreSQL vì Prisma yêu cầu biến này tồn tại khi validate.
+          # CI chỉ kiểm tra cú pháp schema chứ không kết nối tới database thật trên Neon nên rất an toàn.
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bitebook_ci
         run: npx prisma validate
 
+      # Bước 5: Thử sinh Prisma Client từ schema để đảm bảo không lỗi sinh code trước khi chạy server
       - name: Generate Prisma Client
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bitebook_ci
         run: npx prisma generate
 
+      # Bước 6: Kiểm tra nhanh cú pháp JavaScript của file khởi động server (chỉ check syntax, không chạy server)
       - name: Check Server Entrypoint Syntax
         run: node --check src/server.js

@@ -1,0 +1,66 @@
+# Tên hiển thị của workflow triển khai Backend trong tab Actions trên GitHub
+name: BiteBook Backend CD
+
+# Điều kiện kích hoạt (Trigger): CD chỉ chạy trong 2 trường hợp dưới đây
+on:
+  workflow_run:
+    # Chỉ lắng nghe workflow CI có đúng tên "BiteBook Full-Stack CI"
+    workflows: ["BiteBook Full-Stack CI"]
+    # Chỉ kích hoạt khi CI đó chạy trên nhánh chính (main) — không deploy nhầm từ nhánh phụ/PR
+    branches: [main]
+    # Chờ cho tới khi toàn bộ workflow CI kết thúc (completed) rồi mới xét tiếp điều kiện thành công ở dưới
+    types: [completed]
+
+  # Cho phép bạn bấm nút "Run workflow" chạy thủ công trực tiếp trên giao diện GitHub Actions khi cần
+  workflow_dispatch:
+
+jobs:
+  deploy-backend:
+    # Tên hiển thị của job triển khai
+    name: Migrate DB & Trigger Render Deploy
+
+    # Điều kiện bảo vệ (Gate): Job này CHỈ được phép chạy nếu:
+    # 1. Bạn tự bấm chạy tay (workflow_dispatch), HOẶC
+    # 2. Workflow CI trên nhánh main vừa kết thúc với kết quả thành công (conclusion == 'success').
+    # Nếu CI bị đỏ (lỗi lint/build/prisma), bước deploy này sẽ tự động bị bỏ qua để bảo vệ production.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # Mọi lệnh bên dưới thực thi trong thư mục backend/
+        working-directory: backend
+
+    steps:
+      # Bước 1: Tải mã nguồn mới nhất từ nhánh main về máy ảo
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Bước 2: Cài đặt Node.js 20 và dùng cache thư viện của backend
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Bước 3: Cài đặt thư viện backend (bao gồm Prisma CLI)
+      - name: Install dependencies
+        run: npm ci
+
+      # Bước 4: Tự động cập nhật cấu trúc bảng PostgreSQL trên Neon theo các file trong prisma/migrations/
+      # Dùng "migrate deploy" (chuẩn cho production): chỉ áp dụng migration mới, KHÔNG xóa dữ liệu đang có.
+      - name: Deploy Prisma Migrations to Neon
+        env:
+          # Lấy chuỗi kết nối PostgreSQL thật một cách bảo mật từ GitHub Repository Secrets
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npx prisma migrate deploy
+
+      # Bước 5: Gọi Webhook của Render để kích hoạt build và khởi động lại server Backend bản mới nhất
+      # Ý nghĩa cờ lệnh curl:
+      #   -f (--fail): Báo lỗi làm đỏ workflow nếu Render trả về mã lỗi HTTP (4xx/5xx)
+      #   -s (--silent): Ẩn thanh tiến trình cho log gọn gàng
+      #   -S (--show-error): Vẫn in ra thông báo lỗi cụ thể nếu yêu cầu thất bại
+      #   -X POST: Gửi yêu cầu HTTP phương thức POST theo đúng chuẩn Render Deploy Hook
+      - name: Trigger Backend Deploy on Render
+        run: curl -fsS -X POST "${{ secrets.BACKEND_DEPLOY_HOOK_URL }}"
